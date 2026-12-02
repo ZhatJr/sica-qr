@@ -126,26 +126,42 @@ GET {{api}}/secciones
 ### 3.4 Asistencia de hoy, todas las secciones
 GET {{api}}/asistencias
 
-### 3.5 Asistencia de Primaria 5.° A en lo que va de octubre
-GET {{api}}/asistencias?idSeccion=11&desde=2026-10-01&hasta=2026-10-31
+### 3.5 Asistencia de Primaria 5.° A (su tutoría) en las últimas dos semanas
+GET {{api}}/asistencias?idSeccion=15&desde={{$localDatetime 'YYYY-MM-DD' -14 d}}&hasta={{$localDatetime 'YYYY-MM-DD'}}
 
 ### 3.6 Error esperado: fecha inicial mayor que la final -> 400
 GET {{api}}/asistencias?desde=2026-10-31&hasta=2026-10-01
 
 ### 3.7 Descargar el reporte en Excel (Apache POI)
 # Respuesta: archivo .xlsx (Save Response Body)
-GET {{api}}/reportes/asistencia?desde=2026-10-01&hasta=2026-10-31
+GET {{api}}/reportes/asistencia?desde={{$localDatetime 'YYYY-MM-DD' -14 d}}&hasta={{$localDatetime 'YYYY-MM-DD'}}
 
-### 3.8 Justificaciones (solo lectura)
+### 3.8 Justificaciones de sus secciones (solo lectura)
 GET {{api}}/justificaciones
 
-### 3.9 Alertas de acumulacion (solo lectura)
+### 3.9 Alertas de sus secciones
+# @name alertas
 GET {{api}}/alertas
 
-### 3.10 Cerrar sesion
+### 3.10 Error esperado: sección que no tiene asignada (Secundaria 3.° B) -> 403
+GET {{api}}/asistencias?idSeccion=24
+
+### 3.11 Historial del año de un estudiante de su tutoría, por DNI o por código
+GET {{api}}/asistencias/historial?documento=EST-2026-0001
+
+### 3.12 Error esperado: historial de un estudiante de otra sección -> 403
+GET {{api}}/asistencias/historial?documento=81234511
+
+### 3.13 Seguimiento de la primera alerta
+PUT {{api}}/alertas/{{alertas.response.body.$[0].idAlerta}}/seguimiento
+Content-Type: application/json
+
+{ "estado": "EN_ATENCION", "observacion": "Se citó al apoderado para el viernes" }
+
+### 3.14 Cerrar sesion
 POST {{api}}/auth/logout
 
-### 3.11 Error esperado: sin sesion -> 401
+### 3.15 Error esperado: sin sesion -> 401
 GET {{api}}/panel/resumen
 
 
@@ -165,3 +181,134 @@ POST {{api}}/auth/login
 Content-Type: application/json
 
 { "usuario": "noexiste", "clave": "loquesea" }
+
+
+###############################################################################
+#  5. ADMINISTRADOR · Administración del sistema (V09 a V14)
+###############################################################################
+
+### 5.1 Iniciar sesion como administrador
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "admin", "clave": "admin123" }
+
+### 5.2 Crear la cuenta de un docente nuevo: responde la contraseña temporal
+POST {{api}}/admin/usuarios
+Content-Type: application/json
+
+{ "nombres": "Rosa", "apellidos": "Purizaca Eche", "nombreUsuario": "rpurizaca", "rol": "DOCENTE" }
+
+### 5.3 Docentes activos
+# @name docentes
+GET {{api}}/admin/docentes
+
+### 5.4 Asignar un docente como tutor de Primaria 5.° B (sin tutor). Repetirlo -> 400: ya tiene tutor
+POST {{api}}/admin/asignaciones
+Content-Type: application/json
+
+{ "idUsuario": {{docentes.response.body.$[0].idUsuario}}, "idSeccion": 16, "tipo": "TUTOR" }
+
+### 5.5 Error esperado: registrar un estudiante sin el consentimiento del apoderado -> 400
+POST {{api}}/admin/estudiantes
+Content-Type: application/json
+
+{
+  "dni": "81239901", "nombres": "Ana Lucía", "apellidos": "Zapata Ruiz", "fechaNacimiento": "2016-05-10",
+  "idSeccion": 15, "apoderadoDni": "40129901", "apoderadoNombres": "Carmen", "apoderadoApellidos": "Ruiz Paiva",
+  "apoderadoTelefono": "951234990", "parentesco": "Madre", "consentimiento": false
+}
+
+### 5.6 Registrar el estudiante con el consentimiento: se matricula y recibe su credencial QR
+POST {{api}}/admin/estudiantes
+Content-Type: application/json
+
+{
+  "dni": "81239901", "nombres": "Ana Lucía", "apellidos": "Zapata Ruiz", "fechaNacimiento": "2016-05-10",
+  "idSeccion": 15, "apoderadoDni": "40129901", "apoderadoNombres": "Carmen", "apoderadoApellidos": "Ruiz Paiva",
+  "apoderadoTelefono": "951234990", "parentesco": "Madre", "consentimiento": true
+}
+
+### 5.7 Horario general y por nivel
+GET {{api}}/admin/configuracion
+
+### 5.8 Inicial con horario propio: entrada 08:00, corte 09:30
+PUT {{api}}/admin/configuracion
+Content-Type: application/json
+
+{
+  "nivelEducativo": "INICIAL", "horaEntrada": "08:00", "toleranciaMinutos": 15, "horaCorte": "09:30",
+  "plazoJustificacionDias": 3, "umbralTardanzas": 3, "umbralInasistencias": 3, "desfaseRelojMinutos": 10
+}
+
+### 5.9 Error esperado: hora de corte antes de la entrada -> 400
+PUT {{api}}/admin/configuracion
+Content-Type: application/json
+
+{
+  "nivelEducativo": "PRIMARIA", "horaEntrada": "08:00", "toleranciaMinutos": 10, "horaCorte": "07:30",
+  "plazoJustificacionDias": 3, "umbralTardanzas": 3, "umbralInasistencias": 3, "desfaseRelojMinutos": 10
+}
+
+### 5.10 Inicial vuelve al horario general
+PUT {{api}}/admin/configuracion/INICIAL/quitar
+
+### 5.11 Calendario del mes actual
+GET {{api}}/admin/calendario?anio={{$localDatetime 'YYYY'}}&mes={{$localDatetime 'M'}}
+
+### 5.12 Feriado del 8 de diciembre: retira las inasistencias automáticas de ese día
+PUT {{api}}/admin/calendario/2026-12-08
+Content-Type: application/json
+
+{ "esLaborable": false, "descripcion": "Inmaculada Concepción" }
+
+### 5.13 Justificación aprobada en dirección (cambie la fecha por un día con tardanza dentro del plazo de 3 días)
+POST {{api}}/justificaciones
+Content-Type: application/json
+
+{ "dni": "81234501", "fecha": "{{$localDatetime 'YYYY-MM-DD' -1 d}}", "motivo": "Salud (con certificado médico)", "observacion": "Trajo certificado" }
+
+### 5.14 Corrección de un registro equivocado (queda en la auditoría)
+PUT {{api}}/asistencias/1
+Content-Type: application/json
+
+{ "estado": "PUNTUAL", "motivo": "Se escaneó la credencial de otro estudiante" }
+
+### 5.15 Cierre manual del día: crea solo las inasistencias que falten
+POST {{api}}/asistencias/cierre
+
+### 5.16 Auditoría de la última semana
+GET {{api}}/admin/auditoria
+
+### 5.17 Años escolares
+GET {{api}}/admin/periodos
+
+
+###############################################################################
+#  6. AUXILIAR · Avisos por WhatsApp (RF-06)
+###############################################################################
+
+### 6.1 Iniciar sesion como auxiliar
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "auxiliar", "clave": "auxiliar123" }
+
+### 6.2 Avisos por enviar: cada uno trae el enlace wa.me con el mensaje escrito
+# @name pendientes
+GET {{api}}/notificaciones?estado=PENDIENTE
+
+### 6.3 Marcar el primero como enviado
+PUT {{api}}/notificaciones/{{pendientes.response.body.$[0].idNotificacion}}/envio
+Content-Type: application/json
+
+{ "enviado": true }
+
+### 6.4 Error esperado: marcarlo otra vez -> 400 (ya no está pendiente)
+PUT {{api}}/notificaciones/{{pendientes.response.body.$[0].idNotificacion}}/envio
+Content-Type: application/json
+
+{ "enviado": true }
+
+### 6.5 Error esperado: el auxiliar no entra a la administración -> 403
+GET {{api}}/admin/usuarios
