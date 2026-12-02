@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SICA-QR · Registro de ingreso</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
@@ -64,10 +68,12 @@
 
       <!-- Columna derecha: resultado -->
       <div>
-        <div class="verificacion espera" id="resultado">
-          <div class="foto" aria-hidden="true">
-            <svg viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="23" r="12" fill="#b9c4c0"/><path d="M10 60c0-12 10-19 22-19s22 7 22 19z" fill="#b9c4c0"/></svg>
-          </div>
+        <div class="contador-dia"><strong id="ingresaron">–</strong><span id="texto-contador">estudiantes ingresaron hoy</span></div>
+        <div class="barra-progreso"><span id="progreso"></span></div>
+
+        <!-- Tarjeta grande: la foto permite confirmar que el QR es de quien lo porta -->
+        <div class="escaneo" id="resultado" aria-live="polite">
+          <div class="foto-grande" id="foto-resultado" aria-hidden="true">?</div>
           <div class="verificacion-datos">
             <p class="nombre">Esperando lectura</p>
             <p class="seccion">Acerque la credencial a la cámara</p>

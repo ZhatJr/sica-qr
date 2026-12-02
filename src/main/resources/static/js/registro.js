@@ -36,6 +36,17 @@ async function iniciar() {
   await cargarRegistradosHoy();
 }
 
+/* Contador del día: cuántos de los matriculados ya ingresaron */
+async function actualizarContador() {
+  try {
+    const r = await api('/panel/resumen?fecha=' + hoyIso());
+    const ingresaron = r.puntuales + r.tardanzas;
+    document.getElementById('ingresaron').textContent = `${ingresaron} de ${r.matriculados}`;
+    document.getElementById('progreso').style.width =
+      (r.matriculados ? Math.round(ingresaron * 100 / r.matriculados) : 0) + '%';
+  } catch (e) { /* sin conexión: se conserva el último valor */ }
+}
+
 function actualizarReloj() {
   const ahora = new Date();
   const hora = ahora.toTimeString().substring(0, 5);
@@ -119,6 +130,8 @@ function registrarToken(token) {
 
 async function enviarRegistro(peticion) {
   try {
+    // Hora del envío según este equipo: el servidor la usa para medir el desfase del reloj
+    peticion.enviadoEn = fechaHoraLocalIso(new Date());
     const resultado = await api('/asistencias/qr', 'POST', peticion);
     mostrarResultado(resultado);
     cargarRegistradosHoy();
@@ -160,25 +173,58 @@ async function registrarPorDni() {
    ----------------------------------------------------------- */
 function mostrarResultado(r) {
   const caja = document.getElementById('resultado');
-  caja.className = 'verificacion';
+  caja.className = 'escaneo ' + r.estado;
+  mostrarFoto(r);
   caja.querySelector('.verificacion-datos').innerHTML = `
     <p class="nombre">${esc(r.nombreCompleto)}</p>
     <p class="seccion">${esc(r.seccion)} · ${esc(r.codigo)}</p>
-    ${chipEstado(r.estado, r.hora)}
+    <p class="estado-grande">${esc(TEXTO_ESTADO[r.estado] || r.estado)} · ${esc(r.hora)}</p>
     <p class="detalle-msg">${esc(r.mensaje)}${r.metodo === 'MANUAL' ? ' · registro manual' : ''}</p>`;
+  senal(r.estado === 'PUNTUAL' ? 'ok' : 'atencion');
+  actualizarContador();
+}
+
+/* Foto del estudiante (si tiene) o sus iniciales */
+function mostrarFoto(r) {
+  const contenedor = document.getElementById('foto-resultado');
+  const iniciales = (r.nombreCompleto || '?').split(',').reverse().join(' ').trim()
+    .split(/\s+/).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+  if (r.fotoUrl) {
+    contenedor.outerHTML = `<img class="foto-grande" id="foto-resultado" src="${esc(r.fotoUrl)}" alt="Foto de ${esc(r.nombreCompleto)}">`;
+  } else {
+    contenedor.outerHTML = `<div class="foto-grande" id="foto-resultado" aria-hidden="true">${esc(iniciales)}</div>`;
+  }
+}
+
+/* Sonido y vibración breves: el auxiliar sabe el resultado sin mirar la pantalla */
+function senal(tipo) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(tipo === 'ok' ? 80 : [120, 80, 120]);
+    const audio = new (window.AudioContext || window.webkitAudioContext)();
+    const tono = audio.createOscillator();
+    const volumen = audio.createGain();
+    tono.frequency.value = tipo === 'ok' ? 880 : 440;
+    volumen.gain.value = 0.08;
+    tono.connect(volumen).connect(audio.destination);
+    tono.start();
+    tono.stop(audio.currentTime + (tipo === 'ok' ? 0.12 : 0.3));
+  } catch (e) { /* sin audio disponible */ }
 }
 
 function mostrarError(texto) {
   const caja = document.getElementById('resultado');
-  caja.className = 'verificacion error';
+  caja.className = 'escaneo error';
+  document.getElementById('foto-resultado').outerHTML =
+    '<div class="foto-grande" id="foto-resultado" aria-hidden="true">!</div>';
   caja.querySelector('.verificacion-datos').innerHTML = `
     <p class="nombre">No se registró</p>
     <p class="detalle-msg" style="color:var(--falta)">${esc(texto)}</p>`;
+  senal('error');
 }
 
 function mostrarPendiente(peticion) {
   const caja = document.getElementById('resultado');
-  caja.className = 'verificacion';
+  caja.className = 'escaneo';
   caja.querySelector('.verificacion-datos').innerHTML = `
     <p class="nombre">Lectura guardada en este equipo</p>
     <p class="seccion">Leído a las ${peticion.capturadoEn.substring(11, 16)}</p>
@@ -187,6 +233,7 @@ function mostrarPendiente(peticion) {
 }
 
 async function cargarRegistradosHoy() {
+  actualizarContador();
   try {
     const hoy = hoyIso();
     const registros = await api(`/asistencias?desde=${hoy}&hasta=${hoy}`);
@@ -197,7 +244,7 @@ async function cargarRegistradosHoy() {
             <td>${esc(r.hora)}</td>
             <td>${esc(r.estudiante)}</td>
             <td class="nw">${esc(r.seccion)}</td>
-            <td>${chipEstado(r.estado)}</td>
+            <td>${chipAsistencia(r)}</td>
             <td>${esc(r.metodo)}${r.origen === 'SIN_CONEXION' ? ' · sin conexión' : ''}</td>
           </tr>`).join('')
       : filaVacia(5, 'Todavía no hay ingresos registrados hoy.');
@@ -243,6 +290,7 @@ async function sincronizarCola() {
   let enviados = 0;
   while (cola.length) {
     try {
+      cola[0].enviadoEn = fechaHoraLocalIso(new Date());
       await api('/asistencias/qr', 'POST', cola[0]);
       enviados++;
     } catch (error) {

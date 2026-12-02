@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SICA-QR · Mi contraseña</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div class="app">
+  <aside class="menu" id="menu"></aside>
+
+  <!-- Cambio de contraseña (RNF-04) -->
+  <main class="contenido">
+    <header class="cabecera">
+      <div>
+        <h1>Mi contraseña</h1>
+        <p id="subtitulo">Use al menos 8 caracteres, con letras y números.</p>
+      </div>
+      <span class="pastilla-conexion" id="conexion">Conectado</span>
+    </header>
+    <div class="panel" style="max-width:520px">
+      <div class="aviso-cola" id="aviso-obligatorio" hidden>
+        Su cuenta es nueva o su contraseña fue restablecida. Cree una contraseña personal para continuar.
+      </div>
+      <form class="formulario" id="formulario" novalidate>
+        <div class="completo"><label>Contraseña actual o temporal
+          <input type="password" name="claveActual" autocomplete="current-password" required></label></div>
+        <div><label>Nueva contraseña
+          <input type="password" name="claveNueva" autocomplete="new-password" minlength="8" required></label></div>
+        <div><label>Repita la nueva contraseña
+          <input type="password" name="repetir" autocomplete="new-password" required></label></div>
+        <p class="mensaje-error completo" id="error"></p>
+        <div class="completo"><button class="boton-principal" type="submit">Guardar contraseña</button></div>
+      </form>
+    </div>
+  </main>
+</div>
+
+<script src="js/comun.js"></script>
+<script src="js/cuenta.js"></script>
+</body>
+</html>

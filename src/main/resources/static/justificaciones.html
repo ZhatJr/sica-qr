@@ -4,13 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SICA-QR · Justificaciones</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
 <div class="app">
   <aside class="menu" id="menu"></aside>
 
-  <!-- V07 · Gestión de justificaciones (RF-05, RF-06) -->
+  <!-- V07 · Justificaciones de tardanzas e inasistencias (RF-05) -->
   <main class="contenido">
     <header class="cabecera">
       <div>
@@ -19,29 +23,48 @@
       </div>
       <span class="pastilla-conexion" id="conexion">Conectado</span>
     </header>
-
-    <p class="nota-avance">
-      Módulo en modo consulta. El registro, la aprobación y el rechazo de justificaciones
-      se habilitarán en la siguiente versión.
-    </p>
-
     <div class="filtros">
-      <label>Estado
-        <select id="estado">
-          <option value="">Todas</option>
-          <option value="PENDIENTE">Pendiente</option>
-          <option value="APROBADA">Aprobada</option>
-          <option value="RECHAZADA">Rechazada</option>
-        </select>
+      <label>Mes
+        <input type="month" id="mes">
       </label>
+      <label>Buscar
+        <input type="text" id="buscar" placeholder="Estudiante o motivo">
+      </label>
+      <span class="espacio"></span>
+      <button class="boton-principal" id="boton-registrar" hidden>Registrar justificación</button>
     </div>
 
     <div class="dos-columnas">
       <div class="lista" id="lista"></div>
       <div class="detalle" id="detalle">
-        <p class="canal">Seleccione una solicitud de la lista.</p>
+        <p class="canal">Seleccione una justificación de la lista.</p>
       </div>
     </div>
+
+    <dialog class="modal" id="modal-justificar">
+      <form id="form-justificar" novalidate>
+        <div class="modal-cabecera"><h2>Registrar justificación</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo formulario">
+          <p class="completo leyenda">Registre aquí la justificación que el apoderado presentó y que la dirección aprobó.
+            La tardanza o inasistencia seguirá en el historial como «justificada» y dejará de contar para las alertas.</p>
+          <div><label>DNI del estudiante<input name="dni" inputmode="numeric" maxlength="8" required></label></div>
+          <div><label>Fecha de la falta o tardanza<input name="fecha" type="date" required></label></div>
+          <div class="completo"><label>Motivo<select name="motivo">
+            <option>Salud (con certificado médico)</option>
+            <option>Salud (sin certificado)</option>
+            <option>Fallecimiento o emergencia familiar</option>
+            <option>Trámite o diligencia del apoderado</option>
+            <option>Problema de transporte</option>
+            <option>Actividad representando a la institución</option>
+            <option>Otro motivo</option>
+          </select></label></div>
+          <div class="completo"><label>Observación<textarea name="observacion" maxlength="250"
+            placeholder="Documento presentado, quién lo trajo, etc."></textarea></label></div>
+          <p class="mensaje-error completo"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Registrar</button></div>
+      </form>
+    </dialog>
   </main>
 </div>
 

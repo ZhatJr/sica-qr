@@ -3,68 +3,98 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SICA-QR · Notificaciones</title>
+  <title>SICA-QR · Avisos por WhatsApp</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
 <div class="app">
   <aside class="menu" id="menu"></aside>
 
-  <!-- V06 · Seguimiento de notificaciones (RF-09, RF-12) -->
+  <!-- V06 · Avisos a los apoderados por WhatsApp (RF-06) -->
   <main class="contenido">
     <header class="cabecera">
       <div>
-        <h1>Seguimiento de notificaciones</h1>
-        <p>Avisos enviados a los apoderados por tardanzas e inasistencias</p>
+        <h1>Avisos por WhatsApp</h1>
+        <p id="subtitulo">Cargando...</p>
       </div>
       <span class="pastilla-conexion" id="conexion">Conectado</span>
     </header>
-
-    <p class="nota-avance">
-      Módulo en modo consulta. El envío por WhatsApp, correo o SMS y el reintento
-      se habilitarán en la siguiente versión.
-    </p>
-
     <div class="resumen">
-      <div class="dato"><strong class="c-puntual" id="enviadas">–</strong><span>Enviadas</span></div>
-      <div class="dato"><strong class="c-tardanza" id="pendientes">–</strong><span>Pendientes</span></div>
-      <div class="dato"><strong class="c-falta" id="fallidas">–</strong><span>Fallidas</span></div>
+      <div class="dato tardanza"><strong id="pendientes">–</strong><span>Por enviar</span></div>
+      <div class="dato falta"><strong id="fallidas">–</strong><span>No se pudieron enviar</span></div>
+      <div class="dato puntual"><strong id="enviadas-hoy">–</strong><span>Enviados hoy</span></div>
       <div class="dato"><strong id="total">–</strong><span>Total de avisos</span></div>
     </div>
 
-    <div class="filtros">
-      <label>Estado
-        <select id="estado">
-          <option value="">Todos</option>
-          <option value="ENVIADA">Enviada</option>
-          <option value="PENDIENTE">Pendiente</option>
-          <option value="FALLIDA">Fallida</option>
-        </select>
-      </label>
-      <label>Canal
-        <select id="canal">
-          <option value="">Todos</option>
-          <option value="WHATSAPP">WhatsApp</option>
-          <option value="CORREO">Correo</option>
-          <option value="SMS">SMS</option>
-        </select>
-      </label>
-      <label>Buscar
-        <input type="text" id="buscar" placeholder="Estudiante o apoderado">
-      </label>
-    </div>
+    <nav class="pestanas-pagina" id="pestanas">
+      <button class="activo" data-pestana="cola">Por enviar</button>
+      <button data-pestana="historial">Todos los avisos</button>
+    </nav>
 
-    <div class="envoltura-tabla">
-      <table class="tabla">
-        <thead>
-          <tr><th>Fecha</th><th>Estudiante</th><th>Apoderado</th><th>Canal</th><th>Destino</th><th>Intentos</th><th>Estado</th></tr>
-        </thead>
-        <tbody id="filas"></tbody>
-      </table>
-    </div>
-    <p class="pie-panel">
-      El estado "Enviada" acredita la entrega al proveedor del canal, no la lectura por parte del apoderado.
-    </p>
+    <section data-panel="cola">
+      <p class="leyenda pasos-envio">Desde el celular del colegio: <strong>1.</strong> toque «Abrir WhatsApp», el mensaje
+        ya está escrito; <strong>2.</strong> envíelo; <strong>3.</strong> vuelva y marque si se envió.</p>
+      <ul class="cola-avisos" id="cola"></ul>
+    </section>
+
+    <section data-panel="historial" hidden>
+      <div class="filtros">
+        <label>Estado
+          <select id="estado">
+            <option value="">Todos</option>
+            <option value="PENDIENTE">Pendiente</option>
+            <option value="ENVIADA">Enviada</option>
+            <option value="FALLIDA">Fallida</option>
+            <option value="ANULADA">Anulada</option>
+          </select>
+        </label>
+        <label>Motivo
+          <select id="tipo">
+            <option value="">Todos</option>
+            <option value="TARDANZA">Tardanza</option>
+            <option value="INASISTENCIA">Inasistencia</option>
+            <option value="ALERTA">Alerta</option>
+          </select>
+        </label>
+        <label>Buscar
+          <input type="text" id="buscar" placeholder="Estudiante o apoderado">
+        </label>
+      </div>
+      <div class="envoltura-tabla">
+        <table class="tabla">
+          <thead>
+            <tr><th>Creado</th><th>Estudiante</th><th>Motivo</th><th>Apoderado</th><th>Celular</th><th>Estado</th><th>Envió</th></tr>
+          </thead>
+          <tbody id="filas"></tbody>
+        </table>
+      </div>
+      <p class="pie-panel">Un aviso se anula solo cuando ya no corresponde: por ejemplo, si se justificó la falta
+        o si el estudiante sí había llegado y su registro entró después. «Enviada» indica que el mensaje salió
+        del celular del colegio, no que el apoderado lo leyó.</p>
+    </section>
+
+    <dialog class="modal" id="modal-fallo">
+      <form id="form-fallo" novalidate>
+        <div class="modal-cabecera"><h2>No se pudo enviar</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo formulario">
+          <div class="completo"><label>Motivo<select name="detalle">
+            <option>El número no tiene WhatsApp</option>
+            <option>Número equivocado</option>
+            <option>Sin conexión en el celular del colegio</option>
+            <option>Se avisó por llamada telefónica</option>
+            <option>Otro motivo</option>
+          </select></label></div>
+          <p class="completo leyenda">El aviso queda como fallido y se puede volver a intentar. Si el número está mal,
+            corríjalo en Estudiantes.</p>
+          <p class="mensaje-error completo"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-peligro" type="submit">Marcar como fallido</button></div>
+      </form>
+    </dialog>
   </main>
 </div>
 

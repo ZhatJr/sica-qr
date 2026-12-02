@@ -1,52 +1,135 @@
 /* ===========================================================
-   V06 · Seguimiento de notificaciones (ADMINISTRADOR y AUXILIAR)
-   API: GET /api/notificaciones
+   V06 · Avisos por WhatsApp (ADMINISTRADOR y AUXILIAR)
+   Cada aviso trae un enlace wa.me con el mensaje escrito; se envía desde el
+   celular del colegio y luego se marca el resultado.
+   API: GET /api/notificaciones · PUT /api/notificaciones/{id}/envio
    =========================================================== */
 
 let notificaciones = [];
-const NOMBRE_CANAL = { WHATSAPP: 'WhatsApp', CORREO: 'Correo', SMS: 'SMS' };
+let fallando = null;
+const NOMBRE_TIPO = { TARDANZA: 'Tardanza', INASISTENCIA: 'Inasistencia', ALERTA: 'Alerta de asistencia' };
 
 async function iniciar() {
   await iniciarPagina('notificaciones');
-  ['estado', 'canal'].forEach(id => document.getElementById(id).addEventListener('change', mostrarTabla));
+  document.getElementById('pestanas').addEventListener('click', cambiarPestana);
+  ['estado', 'tipo'].forEach(id => document.getElementById(id).addEventListener('change', mostrarTabla));
   document.getElementById('buscar').addEventListener('input', mostrarTabla);
+  document.getElementById('cola').addEventListener('click', accionAviso);
+  document.getElementById('form-fallo').addEventListener('submit', marcarFallo);
+  await cargar();
+}
 
+function cambiarPestana(evento) {
+  const boton = evento.target.closest('button[data-pestana]');
+  if (!boton) return;
+  document.querySelectorAll('#pestanas button').forEach(b => b.classList.toggle('activo', b === boton));
+  document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== boton.dataset.pestana; });
+}
+
+async function cargar() {
   try {
     notificaciones = await api('/notificaciones');
-    document.getElementById('enviadas').textContent = contar('ENVIADA');
-    document.getElementById('pendientes').textContent = contar('PENDIENTE');
-    document.getElementById('fallidas').textContent = contar('FALLIDA');
-    document.getElementById('total').textContent = notificaciones.length;
-    mostrarTabla();
   } catch (error) {
     avisar(error.message, 'error');
+    return;
+  }
+  const hoy = hoyIso();
+  const contar = estado => notificaciones.filter(n => n.estado === estado).length;
+  document.getElementById('pendientes').textContent = contar('PENDIENTE');
+  document.getElementById('fallidas').textContent = contar('FALLIDA');
+  document.getElementById('enviadas-hoy').textContent =
+    notificaciones.filter(n => n.estado === 'ENVIADA' && n.enviadaEn && n.enviadaEn.startsWith(hoy)).length;
+  document.getElementById('total').textContent = notificaciones.length;
+  const porEnviar = contar('PENDIENTE') + contar('FALLIDA');
+  document.getElementById('subtitulo').textContent = porEnviar
+    ? `${porEnviar} apoderados por avisar` : 'No hay avisos por enviar';
+  mostrarCola();
+  mostrarTabla();
+}
+
+/* Primero los más antiguos: los pendientes y luego los que fallaron */
+function mostrarCola() {
+  const cola = notificaciones.filter(n => n.estado === 'PENDIENTE' || n.estado === 'FALLIDA')
+    .sort((a, b) => (a.estado === b.estado ? a.creadaEn.localeCompare(b.creadaEn) : a.estado === 'PENDIENTE' ? -1 : 1));
+
+  document.getElementById('cola').innerHTML = cola.length ? cola.map(n => `
+    <li class="aviso ${n.estado}" data-id="${n.idNotificacion}">
+      <div class="aviso-cabecera">
+        <div><strong>${esc(n.estudiante)}</strong>
+          <span class="marca ${n.tipo === 'ALERTA' ? 'marca-alerta' : ''}">${NOMBRE_TIPO[n.tipo] || esc(n.tipo)}</span>
+          ${n.estado === 'FALLIDA' ? `<span class="marca marca-alerta">falló: ${esc(n.detalleError || '')}</span>` : ''}</div>
+        <small class="canal">${fmtFechaHora(n.creadaEn)}</small>
+      </div>
+      <p class="canal">Para ${esc(n.apoderado)} · ${esc(n.destino)}</p>
+      <p class="mensaje-previo">${esc(n.mensaje)}</p>
+      <div class="acciones-fila">
+        ${n.enlace ? `<a class="boton-whatsapp" href="${esc(n.enlace)}" target="_blank" rel="noopener" data-accion="abrir">
+          ${icono('mensaje')} Abrir WhatsApp</a>` : '<span class="marca marca-alerta">sin número válido</span>'}
+        <button class="boton-secundario boton-chico" data-accion="enviado">Se envió</button>
+        <button class="boton-peligro boton-chico" data-accion="fallo">No se pudo</button>
+      </div>
+    </li>`).join('') : '<li class="vacio">No hay avisos por enviar.</li>';
+}
+
+async function accionAviso(evento) {
+  const elemento = evento.target.closest('[data-accion]');
+  if (!elemento) return;
+  const tarjeta = elemento.closest('.aviso');
+  const aviso = notificaciones.find(n => n.idNotificacion === Number(tarjeta.dataset.id));
+
+  if (elemento.dataset.accion === 'abrir') {
+    tarjeta.classList.add('abierto');   // resalta los botones para marcar el resultado
+  } else if (elemento.dataset.accion === 'enviado') {
+    await registrar(aviso, { enviado: true });
+  } else if (elemento.dataset.accion === 'fallo') {
+    fallando = aviso;
+    document.getElementById('form-fallo').reset();
+    abrirModal('modal-fallo');
   }
 }
 
-function contar(estado) {
-  return notificaciones.filter(n => n.estado === estado).length;
+async function marcarFallo(evento) {
+  evento.preventDefault();
+  const form = evento.target;
+  try {
+    await registrar(fallando, { enviado: false, detalle: form.detalle.value });
+    cerrarModal('modal-fallo');
+  } catch (e) {
+    form.querySelector('.mensaje-error').textContent = e.message;
+  }
+}
+
+async function registrar(aviso, datos) {
+  try {
+    await api(`/notificaciones/${aviso.idNotificacion}/envio`, 'PUT', datos);
+    avisar(datos.enviado ? `Aviso a ${aviso.apoderado} marcado como enviado` : 'Aviso marcado como fallido', 'ok');
+    await cargar();
+  } catch (e) {
+    avisar(e.message, 'error');
+    throw e;
+  }
 }
 
 function mostrarTabla() {
   const estado = document.getElementById('estado').value;
-  const canal = document.getElementById('canal').value;
+  const tipo = document.getElementById('tipo').value;
   const texto = document.getElementById('buscar').value.trim().toLowerCase();
 
   const lista = notificaciones.filter(n =>
     (!estado || n.estado === estado) &&
-    (!canal || n.canal === canal) &&
+    (!tipo || n.tipo === tipo) &&
     (!texto || (n.estudiante + ' ' + n.apoderado).toLowerCase().includes(texto)));
 
   document.getElementById('filas').innerHTML = lista.length
     ? lista.map(n => `
         <tr>
-          <td>${fmtFechaHora(n.creadaEn)}</td>
+          <td class="nw">${fmtFechaHora(n.creadaEn)}</td>
           <td>${esc(n.estudiante)}</td>
+          <td class="nw">${NOMBRE_TIPO[n.tipo] || esc(n.tipo)}</td>
           <td>${esc(n.apoderado)}</td>
-          <td class="canal">${NOMBRE_CANAL[n.canal] || esc(n.canal)}</td>
           <td class="canal">${esc(n.destino)}</td>
-          <td>${n.intentos}</td>
           <td>${chipEstado(n.estado)}${n.detalleError ? `<br><small class="canal">${esc(n.detalleError)}</small>` : ''}</td>
+          <td class="canal">${n.enviadoPor ? `${esc(n.enviadoPor)}<br>${fmtFechaHora(n.enviadaEn || n.creadaEn)}` : '—'}</td>
         </tr>`).join('')
     : filaVacia(7);
 }

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SICA-QR · Usuarios</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div class="app">
+  <aside class="menu" id="menu"></aside>
+
+  <!-- V09 · Cuentas del personal (RF-12) -->
+  <main class="contenido">
+    <header class="cabecera">
+      <div>
+        <h1>Usuarios</h1>
+        <p id="subtitulo">Cuentas del personal y su rol en el sistema.</p>
+      </div>
+      <span class="pastilla-conexion" id="conexion">Conectado</span>
+    </header>
+    <div class="barra-herramientas">
+      <input type="search" id="buscar" placeholder="Buscar por nombre o usuario">
+      <select id="filtro-rol">
+        <option value="">Todos los roles</option>
+        <option value="ADMINISTRADOR">Administrador</option>
+        <option value="AUXILIAR">Auxiliar de educación</option>
+        <option value="DOCENTE">Docente</option>
+        <option value="DIRECCION">Dirección</option>
+      </select>
+      <span class="espacio"></span>
+      <button class="boton-principal" id="boton-nuevo">Nueva cuenta</button>
+    </div>
+
+    <div class="envoltura-tabla">
+      <table class="tabla">
+        <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th></th></tr></thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+
+    <dialog class="modal" id="modal-usuario">
+      <form id="form-usuario" novalidate>
+        <div class="modal-cabecera"><h2 id="titulo-modal">Nueva cuenta</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo formulario">
+          <div><label>Nombres<input name="nombres" maxlength="80" required></label></div>
+          <div><label>Apellidos<input name="apellidos" maxlength="100" required></label></div>
+          <div><label>Usuario<input name="nombreUsuario" maxlength="50" required>
+            <span class="ayuda">Letras, números, punto o guion bajo</span></label></div>
+          <div><label>Rol<select name="rol" required>
+            <option value="DOCENTE">Docente</option>
+            <option value="AUXILIAR">Auxiliar de educación</option>
+            <option value="DIRECCION">Dirección</option>
+            <option value="ADMINISTRADOR">Administrador</option>
+          </select></label></div>
+          <div class="completo"><label>Correo<input name="correo" type="email" maxlength="254" required></label></div>
+          <p class="mensaje-error completo"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Guardar</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="modal-clave">
+      <div class="modal-cabecera"><h2>Contraseña temporal</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+      <div class="modal-cuerpo">
+        <p>Entregue esta contraseña a <strong id="clave-usuario"></strong>. Solo se muestra una vez:
+           al ingresar, el sistema le pedirá cambiarla.</p>
+        <div class="clave-temporal" id="clave-texto"></div>
+      </div>
+      <div class="modal-pie"><button type="button" class="boton-principal" data-cerrar>Listo</button></div>
+    </dialog>
+  </main>
+</div>
+
+<script src="js/comun.js"></script>
+<script src="js/usuarios.js"></script>
+</body>
+</html>

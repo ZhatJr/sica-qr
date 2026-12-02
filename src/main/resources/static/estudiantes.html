@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SICA-QR · Estudiantes</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div class="app">
+  <aside class="menu" id="menu"></aside>
+
+  <!-- V10 · Estudiantes, apoderados y matrícula -->
+  <main class="contenido">
+    <header class="cabecera">
+      <div>
+        <h1>Estudiantes</h1>
+        <p id="subtitulo">Matrícula del año escolar activo.</p>
+      </div>
+      <span class="pastilla-conexion" id="conexion">Conectado</span>
+    </header>
+    <div class="barra-herramientas">
+      <input type="search" id="buscar" placeholder="Buscar por nombre, DNI o código">
+      <select id="filtro-seccion"></select>
+      <span class="espacio"></span>
+      <button class="boton-principal" id="boton-nuevo">Registrar estudiante</button>
+    </div>
+
+    <div class="envoltura-tabla">
+      <table class="tabla">
+        <thead><tr><th>Estudiante</th><th>DNI</th><th>Sección</th><th>Apoderado principal</th><th>Matrícula</th><th>Credencial</th><th></th></tr></thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+    <button class="boton-secundario boton-chico boton-mas" id="boton-mas" hidden></button>
+    <p class="leyenda">Los estudiantes con una franja ámbar a la izquierda no tienen registrado el consentimiento del apoderado.</p>
+
+    <dialog class="modal" id="modal-estudiante">
+      <form id="form-estudiante" novalidate>
+        <div class="modal-cabecera"><h2 id="titulo-modal">Registrar estudiante</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo formulario">
+          <p class="seccion-form">Estudiante</p>
+          <div><label>Nombres<input name="nombres" maxlength="80" required></label></div>
+          <div><label>Apellidos<input name="apellidos" maxlength="100" required></label></div>
+          <div><label>DNI<input name="dni" inputmode="numeric" maxlength="8" pattern="\d{8}" required></label></div>
+          <div><label>Fecha de nacimiento<input name="fechaNacimiento" type="date" required></label></div>
+          <div class="completo"><label>Sección<select name="idSeccion" id="seccion-form" required></select></label></div>
+
+          <p class="seccion-form">Apoderado principal (recibe los avisos por WhatsApp)</p>
+          <div><label>Nombres<input name="apoderadoNombres" maxlength="80" required></label></div>
+          <div><label>Apellidos<input name="apoderadoApellidos" maxlength="100" required></label></div>
+          <div><label>DNI<input name="apoderadoDni" inputmode="numeric" maxlength="8" required>
+            <span class="ayuda">Si ya es apoderado de otro hijo, se reutilizan sus datos</span></label></div>
+          <div><label>Celular (WhatsApp)<input name="apoderadoTelefono" inputmode="tel" maxlength="9" placeholder="9XXXXXXXX" required></label></div>
+          <div><label>Parentesco<select name="parentesco">
+            <option>Madre</option><option>Padre</option><option>Abuela</option><option>Abuelo</option>
+            <option>Tía</option><option>Tío</option><option>Hermana</option><option>Hermano</option><option>Tutor legal</option>
+          </select></label></div>
+
+          <div class="completo aviso-legal">
+            <strong>Protección de datos del menor (Ley N.° 29733).</strong> Los datos del estudiante y su apoderado se usan solo
+            para registrar el ingreso, informar al apoderado por WhatsApp y dar seguimiento a la asistencia. El código QR no
+            contiene datos personales. El apoderado puede pedir en dirección ver, corregir o retirar los datos.
+            <a href="privacidad.html" target="_blank">Ver aviso de privacidad</a>
+          </div>
+          <div class="completo"><label class="casilla"><input type="checkbox" name="consentimiento">
+            El apoderado firmó el formato de consentimiento para el tratamiento de los datos del menor.</label></div>
+          <p class="mensaje-error completo"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Guardar</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="modal-retiro">
+      <form id="form-retiro" novalidate>
+        <div class="modal-cabecera"><h2>Retiro o traslado</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo formulario">
+          <p class="completo" id="retiro-nombre"></p>
+          <div class="completo"><label>Tipo<select name="estado">
+            <option value="TRASLADADA">Traslado a otra institución</option>
+            <option value="RETIRADA">Retiro</option>
+          </select></label></div>
+          <div class="completo"><label>Motivo<input name="motivo" maxlength="200" required></label></div>
+          <p class="completo leyenda">La matrícula se cierra y la credencial QR deja de funcionar. Su historial de asistencia se conserva.</p>
+          <p class="mensaje-error completo"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-peligro" type="submit">Confirmar</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="modal-foto">
+      <form id="form-foto" novalidate>
+        <div class="modal-cabecera"><h2>Foto del estudiante</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo">
+          <p id="foto-nombre"></p>
+          <p class="leyenda">Se muestra al auxiliar al escanear el QR para confirmar la identidad. JPG o PNG, máximo 2 MB.</p>
+          <input type="file" name="foto" accept="image/jpeg,image/png" required>
+          <p class="mensaje-error"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Subir foto</button></div>
+      </form>
+    </dialog>
+  </main>
+</div>
+
+<script src="js/comun.js"></script>
+<script src="js/estudiantes.js"></script>
+</body>
+</html>

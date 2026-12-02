@@ -28,8 +28,9 @@ formulario.addEventListener('submit', async (evento) => {
   botonEntrar.textContent = 'Verificando...';
 
   try {
-    await api('/auth/login', 'POST', { usuario, clave });
-    window.location.href = 'panel.html';
+    const sesion = await api('/auth/login', 'POST', { usuario, clave });
+    // Cuenta nueva o clave restablecida: primero se cambia la contraseña
+    window.location.href = sesion.debeCambiarClave ? 'cuenta.html' : 'panel.html';
   } catch (error) {
     // Mensaje generico del servidor para cualquier credencial invalida
     mostrarError(error.message);

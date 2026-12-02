@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SICA-QR · Historial por alumno</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div class="app">
+  <aside class="menu" id="menu"></aside>
+
+  <!-- V05 · Historial de asistencia del año de un estudiante -->
+  <main class="contenido">
+    <header class="cabecera">
+      <div>
+        <h1>Historial por alumno</h1>
+        <p id="subtitulo">Busque al estudiante por su DNI o su código.</p>
+      </div>
+      <span class="pastilla-conexion" id="conexion">Conectado</span>
+    </header>
+    <div class="filtros">
+      <label>DNI o código del estudiante
+        <input type="search" id="documento" maxlength="20" placeholder="81234501 o EST-2026-0001" autocomplete="off">
+      </label>
+      <button class="boton-principal" id="boton-buscar">Ver historial</button>
+    </div>
+
+    <div id="resultado" hidden>
+      <div class="ficha-alumno">
+        <div class="foto-grande" id="iniciales"></div>
+        <div>
+          <h2 id="nombre"></h2>
+          <p class="canal" id="datos"></p>
+        </div>
+      </div>
+
+      <div class="resumen">
+        <div class="dato puntual"><strong id="puntuales">0</strong><span>Puntuales</span></div>
+        <div class="dato tardanza"><strong id="tardanzas">0</strong><span>Tardanzas</span><small id="tardanzas-just"></small></div>
+        <div class="dato falta"><strong id="faltas">0</strong><span>Inasistencias</span><small id="faltas-just"></small></div>
+        <div class="dato"><strong id="porcentaje">–</strong><span>Asistencia del año</span></div>
+      </div>
+
+      <div class="graficos">
+        <div class="panel-grafico">
+          <div class="barra-herramientas">
+            <button class="boton-secundario boton-chico" id="mes-anterior" aria-label="Mes anterior">‹</button>
+            <h2 id="titulo-mes" class="titulo-mes"></h2>
+            <button class="boton-secundario boton-chico" id="mes-siguiente" aria-label="Mes siguiente">›</button>
+          </div>
+          <div class="calendario calendario-chico" id="calendario"></div>
+          <div class="leyenda-grafico">
+            <span><i style="background:var(--puntual)"></i>Puntual</span>
+            <span><i style="background:var(--tardanza)"></i>Tardanza</span>
+            <span><i style="background:var(--falta)"></i>Inasistencia</span>
+            <span><i class="rayado"></i>Justificada</span>
+          </div>
+        </div>
+        <div class="panel-grafico">
+          <h2>Asistencia por mes</h2>
+          <p class="lead">Días registrados en cada mes del año escolar.</p>
+          <div class="lienzo"><canvas id="grafico-meses" aria-label="Asistencia por mes"></canvas></div>
+        </div>
+      </div>
+
+      <h4 class="subtitulo" id="titulo-tabla"></h4>
+      <div class="envoltura-tabla">
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Hora</th><th>Estado</th><th>Método</th></tr></thead>
+          <tbody id="filas"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script src="js/vendor/chart.umd.min.js"></script>
+<script src="js/comun.js"></script>
+<script src="js/historial.js"></script>
+</body>
+</html>

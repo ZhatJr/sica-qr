@@ -150,10 +150,13 @@ function imprimir(lista) {
   const zona = document.getElementById('zona-impresion');
   zona.innerHTML = conCredencial.map(e => `
     <div class="tarjeta-impresa">
-      <small>I.E. N.° 14762 · SICA-QR</small><br>
-      <img src="/api/credenciales/${encodeURIComponent(e.token)}/qr" alt="">
-      <strong>${esc(e.nombreCompleto)}</strong>
-      <small>${esc(e.seccion)} · ${esc(e.codigo)}</small>
+      <img class="foto-carne" src="/api/estudiantes/${e.idEstudiante}/foto" alt="" onerror="this.style.visibility='hidden'">
+      <div>
+        <span class="ie">I.E. N.° 14762 Luciano Castillo Colonna</span>
+        <strong>${esc(e.nombreCompleto)}</strong>
+        <small>${esc(e.seccion)} · ${esc(e.codigo)}</small>
+      </div>
+      <img class="qr-carne" src="/api/credenciales/${encodeURIComponent(e.token)}/qr" alt="">
     </div>`).join('');
 
   // Imprime cuando terminan de cargar las imagenes

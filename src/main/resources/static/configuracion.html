@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SICA-QR · Horario y calendario</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div class="app">
+  <aside class="menu" id="menu"></aside>
+
+  <!-- V12 · Configuración del horario, calendario escolar y cierre del día -->
+  <main class="contenido">
+    <header class="cabecera">
+      <div>
+        <h1>Horario y calendario</h1>
+        <p id="subtitulo">Reglas de asistencia del año escolar activo.</p>
+      </div>
+      <span class="pastilla-conexion" id="conexion">Conectado</span>
+    </header>
+    <nav class="pestanas-pagina" id="pestanas">
+      <button class="activo" data-pestana="horario">Horario y reglas</button>
+      <button data-pestana="calendario">Calendario escolar</button>
+      <button data-pestana="cierre">Cierre del día</button>
+    </nav>
+
+    <section data-panel="horario">
+      <div class="bloque">
+        <h2>Horario general</h2>
+        <p class="leyenda">Rige para los niveles que no tienen un horario propio.</p>
+        <form id="form-general" class="formulario tres" novalidate></form>
+      </div>
+      <div id="niveles"></div>
+    </section>
+
+    <section data-panel="calendario" hidden>
+      <div class="bloque">
+        <div class="barra-herramientas">
+          <button class="boton-secundario boton-chico" id="mes-anterior" aria-label="Mes anterior">‹</button>
+          <h2 id="titulo-mes" class="titulo-mes"></h2>
+          <button class="boton-secundario boton-chico" id="mes-siguiente" aria-label="Mes siguiente">›</button>
+        </div>
+        <div class="calendario" id="calendario"></div>
+        <p class="leyenda">Toque un día para marcarlo como feriado o suspensión de clases. Esos días no se generan inasistencias,
+          y si ya se generaron, se retiran junto con sus avisos no enviados.</p>
+      </div>
+    </section>
+
+    <section data-panel="cierre" hidden>
+      <div class="bloque">
+        <h2>Cierre manual del día</h2>
+        <p>El sistema registra solo, a la hora de corte más 15 minutos, la inasistencia de los estudiantes sin ingreso.
+          Use esta opción si el servidor estuvo apagado a esa hora. Solo crea las inasistencias que faltan.</p>
+        <form id="form-cierre" class="formulario" novalidate>
+          <div><label>Fecha<input type="date" name="fecha" required></label></div>
+          <div class="alinear-abajo"><button class="boton-principal" type="submit">Generar inasistencias</button></div>
+          <p class="mensaje-error completo"></p>
+        </form>
+      </div>
+    </section>
+
+    <dialog class="modal" id="modal-dia">
+      <form id="form-dia" novalidate>
+        <div class="modal-cabecera"><h2 id="titulo-dia"></h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo formulario">
+          <div class="completo"><label class="casilla"><input type="checkbox" name="esLaborable"> Hay clases este día</label></div>
+          <div class="completo"><label>Motivo (si no hay clases)<input name="descripcion" maxlength="150"
+            placeholder="Feriado, suspensión por lluvias, jornada pedagógica..."></label></div>
+          <p class="mensaje-error completo"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Guardar</button></div>
+      </form>
+    </dialog>
+  </main>
+</div>
+
+<script src="js/comun.js"></script>
+<script src="js/configuracion.js"></script>
+</body>
+</html>

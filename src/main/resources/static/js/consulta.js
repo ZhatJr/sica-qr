@@ -2,9 +2,12 @@
    V05 · Consulta de asistencia
    API: GET /api/asistencias?idSeccion=&desde=&hasta=
         GET /api/reportes/asistencia  (Excel generado con Apache POI)
+        PUT /api/asistencias/{id}  (corrección, solo ADMINISTRADOR)
    =========================================================== */
 
 let registros = [];
+let puedeCorregir = false;
+let corrigiendo = null;
 
 async function iniciar() {
   const usuario = await iniciarPagina('consulta');
@@ -17,12 +20,18 @@ async function iniciar() {
   document.getElementById('desde').value = fechaLocalIso(haceUnaSemana);
   document.getElementById('hasta').value = fechaLocalIso(hoy);
 
-  // Reporte Excel: docente y direccion
-  if (['DOCENTE', 'DIRECCION'].includes(usuario.rol)) {
+  // Reporte Excel: administrador, docente y direccion
+  if (['ADMINISTRADOR', 'DOCENTE', 'DIRECCION'].includes(usuario.rol)) {
     const boton = document.getElementById('boton-excel');
     boton.hidden = false;
     boton.addEventListener('click', descargarExcel);
   }
+
+  // Corrección de registros equivocados
+  puedeCorregir = usuario.rol === 'ADMINISTRADOR';
+  document.getElementById('col-acciones').hidden = !puedeCorregir;
+  document.getElementById('filas').addEventListener('click', abrirCorreccion);
+  document.getElementById('form-correccion').addEventListener('submit', corregir);
 
   document.getElementById('boton-buscar').addEventListener('click', buscar);
   document.getElementById('estado').addEventListener('change', mostrarTabla);
@@ -80,14 +89,41 @@ function mostrarTabla() {
     ? lista.map(r => `
         <tr>
           <td>${fmtFecha(r.fecha)}</td>
-          <td>${esc(r.estudiante)}<br><small class="canal">${esc(r.codigo)}</small></td>
+          <td><a href="historial.html?documento=${encodeURIComponent(r.codigo)}">${esc(r.estudiante)}</a><br><small class="canal">${esc(r.codigo)}</small></td>
           <td class="nw">${esc(r.seccion)}</td>
-          <td>${r.estado === 'INASISTENCIA' && r.metodo === 'AUTOMATICO' ? '—' : esc(r.hora)}</td>
-          <td>${chipEstado(r.estado)}</td>
+          <td>${r.estado === 'INASISTENCIA' ? '—' : esc(r.hora)}</td>
+          <td>${chipAsistencia(r)}</td>
           <td>${esc(r.metodo)}</td>
           <td class="canal">${r.origen === 'SIN_CONEXION' ? 'Sin conexión' : 'En línea'}</td>
+          ${puedeCorregir ? `<td><button class="boton-secundario boton-chico" data-id="${r.idRegistro}">Corregir</button></td>` : ''}
         </tr>`).join('')
-    : filaVacia(7);
+    : filaVacia(puedeCorregir ? 8 : 7);
+}
+
+/* Corrección de un registro (por ejemplo, se escaneó la credencial de otro estudiante) */
+function abrirCorreccion(evento) {
+  const boton = evento.target.closest('button[data-id]');
+  if (!boton) return;
+  corrigiendo = registros.find(r => r.idRegistro === Number(boton.dataset.id));
+  const form = document.getElementById('form-correccion');
+  form.reset();
+  document.getElementById('correccion-registro').innerHTML =
+    `<strong>${esc(corrigiendo.estudiante)}</strong> · ${fmtFecha(corrigiendo.fecha)} · ahora figura como ${chipEstado(corrigiendo.estado)}`;
+  form.estado.value = corrigiendo.estado === 'PUNTUAL' ? 'TARDANZA' : 'PUNTUAL';
+  abrirModal('modal-correccion');
+}
+
+async function corregir(evento) {
+  evento.preventDefault();
+  const form = evento.target;
+  try {
+    await api('/asistencias/' + corrigiendo.idRegistro, 'PUT', leerFormulario(form));
+    cerrarModal('modal-correccion');
+    avisar('Registro corregido', 'ok');
+    await buscar();
+  } catch (e) {
+    form.querySelector('.mensaje-error').textContent = e.message;
+  }
 }
 
 /* Descarga del reporte Excel */
