@@ -3,13 +3,14 @@
 -- Motor: PostgreSQL 14 o superior
 -- Requiere: 01_SICA_QR_estructura.sql
 --
--- Datos ficticios para las 17 tablas. Ningún nombre ni
+-- Datos ficticios para las 18 tablas. Ningún nombre ni
 -- DNI corresponde a una persona real.
 --
 -- Usuarios (usuario / contraseña / rol):
 --   admin      / admin123      / Administrador
 --   auxiliar   / auxiliar123   / Auxiliar de educación
---   docente    / docente123    / Docente o tutor
+--   docente    / docente123    / Docente (Primaria 5.° A y 6.° A)
+--   docente2   / docente123    / Docente (Secundaria 3.° B y 5.° B)
 --   direccion  / direccion123  / Dirección
 --
 -- Contraseñas almacenadas como SHA-256 de
@@ -40,14 +41,17 @@ INSERT INTO usuario (id_rol, nombre_usuario, clave_hash, nombres, apellidos, cor
  'Carmen Rosa', 'Yarlequé Ñunura', 'docente@sicaqr.edu.pe'),
 ((SELECT id_rol FROM rol WHERE nombre = 'DIRECCION'), 'direccion',
  '55a53da742eb9c798bcd0f9b195d542fea5e98dae0d156ef745e71a9ec8844e5',
- 'Manuel Antonio', 'Chunga Flores', 'direccion@sicaqr.edu.pe');
+ 'Manuel Antonio', 'Chunga Flores', 'direccion@sicaqr.edu.pe'),
+((SELECT id_rol FROM rol WHERE nombre = 'DOCENTE'), 'docente2',
+ '56bb6f14bfaaf3f241c3f91067e40c59e6eead134f90a6bbf7f659b518302e74',
+ 'Luis Fernando', 'Ipanaqué Correa', 'docente2@sicaqr.edu.pe');
 
 -- =====================================================
 -- 2. ORGANIZACIÓN ACADÉMICA
 -- =====================================================
 
 INSERT INTO grado (nombre, nivel_educativo) VALUES
-('5 años', 'INICIAL'),
+('3 años', 'INICIAL'), ('4 años', 'INICIAL'), ('5 años', 'INICIAL'),
 ('1.°', 'PRIMARIA'), ('2.°', 'PRIMARIA'), ('3.°', 'PRIMARIA'),
 ('4.°', 'PRIMARIA'), ('5.°', 'PRIMARIA'), ('6.°', 'PRIMARIA'),
 ('1.°', 'SECUNDARIA'), ('2.°', 'SECUNDARIA'), ('3.°', 'SECUNDARIA'),
@@ -67,6 +71,8 @@ VALUES (2026, DATE '2026-03-09', DATE '2026-12-18', 'ACTIVO');
 -- 3. CONFIGURACIÓN INSTITUCIONAL (RF-02)
 --    Entrada 07:30, tolerancia 10 min, corte 09:00
 --    -> hasta 07:40 PUNTUAL, hasta 08:59 TARDANZA
+--    Sin nivel educativo: rige para Inicial, Primaria y
+--    Secundaria. Desfase de reloj aceptado: 10 minutos
 -- =====================================================
 
 INSERT INTO configuracion (
@@ -182,6 +188,13 @@ VALUES (20, 1, 'Madre', TRUE);
 INSERT INTO estudiante_apoderado (id_estudiante, id_apoderado, parentesco, es_principal, recibe_notificaciones)
 VALUES (15, 16, 'Tío', FALSE, FALSE);
 
+-- Consentimiento firmado en la matrícula por los apoderados
+-- principales (versión 1 del aviso de privacidad)
+UPDATE estudiante_apoderado
+SET consentimiento_en = TIMESTAMPTZ '2026-02-20 09:00:00-05',
+    consentimiento_version = 'v1'
+WHERE es_principal;
+
 -- =====================================================
 -- 7. MATRÍCULAS
 --    1-5   -> Primaria 5.° A
@@ -205,6 +218,26 @@ JOIN seccion s ON s.id_seccion = (
        OR (e.id_estudiante BETWEEN 11 AND 15 AND g.nombre = '3.°' AND g.nivel_educativo = 'SECUNDARIA' AND s2.nombre = 'B')
        OR (e.id_estudiante BETWEEN 16 AND 20 AND g.nombre = '5.°' AND g.nivel_educativo = 'SECUNDARIA' AND s2.nombre = 'B')
 );
+
+-- =====================================================
+-- 7.1 SECCIONES A CARGO DE CADA DOCENTE
+--     docente  -> tutor de Primaria 5.° A, dicta en 6.° A
+--     docente2 -> tutor de Secundaria 3.° B, dicta en 5.° B
+-- =====================================================
+
+INSERT INTO asignacion_docente (id_usuario, id_seccion, id_periodo, tipo)
+SELECT u.id_usuario, s.id_seccion, p.id_periodo, a.tipo
+FROM (VALUES
+    ('docente',  'PRIMARIA',   '5.°', 'A', 'TUTOR'),
+    ('docente',  'PRIMARIA',   '6.°', 'A', 'DOCENTE'),
+    ('docente2', 'SECUNDARIA', '3.°', 'B', 'TUTOR'),
+    ('docente2', 'SECUNDARIA', '5.°', 'B', 'DOCENTE')
+) AS a(usuario, nivel, grado, seccion, tipo)
+JOIN usuario u ON u.nombre_usuario = a.usuario
+JOIN grado g   ON g.nombre = a.grado AND g.nivel_educativo = a.nivel
+JOIN seccion s ON s.id_grado = g.id_grado AND s.nombre = a.seccion
+CROSS JOIN periodo_academico p
+WHERE p.anio = 2026;
 
 -- =====================================================
 -- 8. CREDENCIALES QR (RF-11)
@@ -301,20 +334,21 @@ FROM horas h;
 -- 10. JUSTIFICACIONES (RF-05, RF-06)
 -- =====================================================
 
--- Justificaciones sobre inasistencias: una aprobada y dos pendientes
+-- El apoderado justifica en dirección y el administrador
+-- registra la justificación ya aprobada
 INSERT INTO justificacion (
     id_registro, id_usuario_registro, id_usuario_revisor, motivo,
     observacion, estado, presentada_en, revisada_en, comentario_revision
 )
 SELECT ra.id_registro,
-       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'docente'),
-       CASE WHEN fila = 1 THEN (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'direccion') END,
+       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin'),
+       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin'),
        CASE WHEN fila % 2 = 1 THEN 'Salud' ELSE 'Motivo familiar' END,
-       'Presentado por el apoderado en la agenda escolar',
-       CASE WHEN fila = 1 THEN 'APROBADA' ELSE 'PENDIENTE' END,
+       'Presentado por el apoderado en dirección',
+       'APROBADA',
        ra.capturado_en + INTERVAL '1 day',
-       CASE WHEN fila = 1 THEN ra.capturado_en + INTERVAL '2 days' END,
-       CASE WHEN fila = 1 THEN 'Sustento conforme' END
+       ra.capturado_en + INTERVAL '1 day',
+       'Aprobada por dirección'
 FROM (
     SELECT id_registro, capturado_en,
            ROW_NUMBER() OVER (ORDER BY fecha_asistencia, id_matricula) AS fila
@@ -325,19 +359,36 @@ WHERE fila <= 3;
 
 -- =====================================================
 -- 11. ALERTAS POR ACUMULACIÓN (RF-08)
---     Matrículas que superan el umbral de 3 tardanzas
+--     Se cuentan las tardanzas e inasistencias del mes
+--     sin justificación aprobada. Umbral base 3:
+--       tardanzas     3 informativa, 5 preventiva, 6 crítica
+--       inasistencias 3 preventiva, 5 crítica
 -- =====================================================
 
-INSERT INTO alerta (id_matricula, tipo, nivel, cantidad_acumulada, estado)
-SELECT id_matricula,
-       'TARDANZAS',
-       CASE WHEN COUNT(*) >= 5 THEN 'CRITICA' ELSE 'PREVENTIVA' END,
-       COUNT(*),
-       'PENDIENTE'
-FROM registro_asistencia
-WHERE estado = 'TARDANZA'
-GROUP BY id_matricula
-HAVING COUNT(*) >= 3;
+WITH conteo AS (
+    SELECT ra.id_matricula,
+           CASE ra.estado WHEN 'TARDANZA' THEN 'TARDANZAS' ELSE 'INASISTENCIAS' END AS tipo,
+           DATE_TRUNC('month', ra.fecha_asistencia)::DATE AS mes,
+           COUNT(*) AS cantidad,
+           MAX(ra.registrado_en) AS ultima
+    FROM registro_asistencia ra
+    WHERE ra.estado IN ('TARDANZA', 'INASISTENCIA')
+      AND NOT EXISTS (
+          SELECT 1 FROM justificacion j
+          WHERE j.id_registro = ra.id_registro AND j.estado = 'APROBADA')
+    GROUP BY ra.id_matricula, 2, 3
+),
+niveles (tipo, nivel, minimo) AS (
+    VALUES ('TARDANZAS',     'INFORMATIVA', 3),
+           ('TARDANZAS',     'PREVENTIVA',  5),
+           ('TARDANZAS',     'CRITICA',     6),
+           ('INASISTENCIAS', 'PREVENTIVA',  3),
+           ('INASISTENCIAS', 'CRITICA',     5)
+)
+INSERT INTO alerta (id_matricula, tipo, nivel, cantidad_acumulada, mes_referencia, estado, generada_en)
+SELECT c.id_matricula, c.tipo, n.nivel, n.minimo, c.mes, 'PENDIENTE', c.ultima
+FROM conteo c
+JOIN niveles n ON n.tipo = c.tipo AND c.cantidad >= n.minimo;
 
 -- =====================================================
 -- 12. NOTIFICACIONES AL APODERADO (RF-09)
@@ -346,11 +397,16 @@ HAVING COUNT(*) >= 3;
 -- =====================================================
 
 INSERT INTO notificacion (
-    id_registro, id_apoderado, canal, destino, mensaje,
+    id_registro, id_apoderado, id_usuario_envio, tipo, canal, destino, mensaje,
     estado, numero_intentos, creada_en, enviada_en, detalle_error
 )
 SELECT ra.id_registro,
        a.id_apoderado,
+       CASE WHEN ra.id_registro % 10 = 0 THEN NULL
+            WHEN ra.fecha_asistencia = (SELECT MAX(fecha_asistencia) FROM registro_asistencia)
+                 AND ra.id_registro % 3 = 0 THEN NULL
+            ELSE (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'auxiliar') END,
+       ra.estado,
        CASE WHEN a.canal_preferido = 'LLAMADA' THEN 'SMS' ELSE a.canal_preferido END,
        CASE WHEN a.canal_preferido = 'CORREO' THEN a.correo ELSE a.telefono END,
        'I.E. 14762: ' || e.nombres || ' registró ' || LOWER(ra.estado)
@@ -373,6 +429,29 @@ JOIN estudiante_apoderado ea ON ea.id_estudiante = e.id_estudiante
                             AND ea.es_principal AND ea.recibe_notificaciones AND ea.activo
 JOIN apoderado a             ON a.id_apoderado = ea.id_apoderado
 WHERE ra.estado IN ('TARDANZA', 'INASISTENCIA');
+
+-- Aviso por WhatsApp de las alertas preventivas y críticas,
+-- pendientes de envío
+INSERT INTO notificacion (
+    id_alerta, id_apoderado, tipo, canal, destino, mensaje, estado, creada_en
+)
+SELECT al.id_alerta,
+       a.id_apoderado,
+       'ALERTA',
+       'WHATSAPP',
+       a.telefono,
+       'I.E. 14762: ' || e.nombres || ' acumula ' || al.cantidad_acumulada || ' '
+           || LOWER(al.tipo) || ' en ' || TO_CHAR(al.mes_referencia, 'MM/YYYY')
+           || '. Por favor, acérquese a la institución.',
+       'PENDIENTE',
+       al.generada_en
+FROM alerta al
+JOIN matricula m             ON m.id_matricula = al.id_matricula
+JOIN estudiante e            ON e.id_estudiante = m.id_estudiante
+JOIN estudiante_apoderado ea ON ea.id_estudiante = e.id_estudiante
+                            AND ea.es_principal AND ea.recibe_notificaciones AND ea.activo
+JOIN apoderado a             ON a.id_apoderado = ea.id_apoderado
+WHERE al.nivel IN ('PREVENTIVA', 'CRITICA');
 
 -- =====================================================
 -- 13. BITÁCORA DE AUDITORÍA (RF-12)
@@ -408,6 +487,7 @@ UNION ALL SELECT 'estudiante',           COUNT(*) FROM estudiante
 UNION ALL SELECT 'apoderado',            COUNT(*) FROM apoderado
 UNION ALL SELECT 'estudiante_apoderado', COUNT(*) FROM estudiante_apoderado
 UNION ALL SELECT 'matricula',            COUNT(*) FROM matricula
+UNION ALL SELECT 'asignacion_docente',   COUNT(*) FROM asignacion_docente
 UNION ALL SELECT 'configuracion',        COUNT(*) FROM configuracion
 UNION ALL SELECT 'calendario_escolar',   COUNT(*) FROM calendario_escolar
 UNION ALL SELECT 'credencial',           COUNT(*) FROM credencial

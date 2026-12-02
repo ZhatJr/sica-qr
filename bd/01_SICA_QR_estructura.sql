@@ -1,6 +1,6 @@
 -- =====================================================
 -- SICA-QR · Estructura de la base de datos
--- Motor: PostgreSQL 14 o superior · 17 tablas
+-- Motor: PostgreSQL 14 o superior · 18 tablas
 --
 -- Notas de diseño:
 --   1. capturado_en (hora de lectura en el dispositivo) se
@@ -11,6 +11,13 @@
 --      volver a presentarse.
 --   3. Índice por fecha y hora de captura para los
 --      reportes diarios.
+--   4. asignacion_docente vincula cada docente con sus
+--      secciones por periodo: el docente consulta solo
+--      las secciones que tiene asignadas.
+--   5. La configuración puede definirse por nivel
+--      educativo; sin nivel, rige para todo el colegio.
+--   6. Una notificación se origina en un registro de
+--      asistencia o en una alerta, nunca en ambos.
 -- =====================================================
 
 BEGIN;
@@ -41,6 +48,9 @@ CREATE TABLE usuario (
     correo VARCHAR(254) NOT NULL,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     intentos_fallidos SMALLINT NOT NULL DEFAULT 0,
+    -- TRUE al crear la cuenta o restablecer la clave:
+    -- obliga a cambiarla en el siguiente ingreso
+    debe_cambiar_clave BOOLEAN NOT NULL DEFAULT FALSE,
     ultimo_acceso TIMESTAMPTZ,
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
@@ -186,11 +196,20 @@ CREATE TABLE estudiante_apoderado (
     es_principal BOOLEAN NOT NULL DEFAULT FALSE,
     recibe_notificaciones BOOLEAN NOT NULL DEFAULT TRUE,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
+    -- Consentimiento del apoderado para el tratamiento de
+    -- los datos del menor (Ley N.° 29733): fecha en que lo
+    -- firmó y versión del aviso de privacidad aceptado
+    consentimiento_en TIMESTAMPTZ,
+    consentimiento_version VARCHAR(10),
 
     CONSTRAINT pk_estudiante_apoderado
         PRIMARY KEY (id_estudiante_apoderado),
     CONSTRAINT uq_estudiante_apoderado
         UNIQUE (id_estudiante, id_apoderado),
+    CONSTRAINT ck_estudiante_apoderado_consentimiento
+        CHECK (
+            (consentimiento_en IS NULL) = (consentimiento_version IS NULL)
+        ),
     CONSTRAINT fk_estudiante_apoderado_estudiante
         FOREIGN KEY (id_estudiante)
         REFERENCES estudiante(id_estudiante)
@@ -233,6 +252,36 @@ CREATE TABLE matricula (
         ON DELETE RESTRICT
 );
 
+-- Secciones a cargo de cada docente en un periodo:
+-- TUTOR (una por sección) o DOCENTE de aula
+CREATE TABLE asignacion_docente (
+    id_asignacion BIGINT GENERATED ALWAYS AS IDENTITY,
+    id_usuario BIGINT NOT NULL,
+    id_seccion BIGINT NOT NULL,
+    id_periodo BIGINT NOT NULL,
+    tipo VARCHAR(10) NOT NULL DEFAULT 'DOCENTE',
+    activo BOOLEAN NOT NULL DEFAULT TRUE,
+    asignado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_asignacion_docente PRIMARY KEY (id_asignacion),
+    CONSTRAINT uq_asignacion_docente
+        UNIQUE (id_usuario, id_seccion, id_periodo),
+    CONSTRAINT ck_asignacion_tipo
+        CHECK (tipo IN ('TUTOR', 'DOCENTE')),
+    CONSTRAINT fk_asignacion_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuario(id_usuario)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_asignacion_seccion
+        FOREIGN KEY (id_seccion)
+        REFERENCES seccion(id_seccion)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_asignacion_periodo
+        FOREIGN KEY (id_periodo)
+        REFERENCES periodo_academico(id_periodo)
+        ON DELETE RESTRICT
+);
+
 -- =====================================================
 -- CONFIGURACIÓN INSTITUCIONAL
 -- =====================================================
@@ -241,12 +290,18 @@ CREATE TABLE configuracion (
     id_configuracion BIGINT GENERATED ALWAYS AS IDENTITY,
     id_periodo BIGINT NOT NULL,
     id_usuario_creador BIGINT NOT NULL,
+    -- NULL: rige para todos los niveles
+    nivel_educativo VARCHAR(15),
     hora_entrada TIME NOT NULL,
     tolerancia_minutos SMALLINT NOT NULL,
     hora_corte TIME NOT NULL,
     plazo_justificacion_dias SMALLINT NOT NULL,
     umbral_tardanzas SMALLINT NOT NULL,
     umbral_inasistencias SMALLINT NOT NULL,
+    -- diferencia máxima aceptada entre la hora del
+    -- dispositivo y la del servidor antes de marcar la
+    -- lectura para revisión
+    desfase_reloj_minutos SMALLINT NOT NULL DEFAULT 10,
     vigente_desde DATE NOT NULL,
     vigente_hasta DATE,
     activo BOOLEAN NOT NULL DEFAULT TRUE,
@@ -263,6 +318,13 @@ CREATE TABLE configuracion (
         CHECK (umbral_inasistencias > 0),
     CONSTRAINT ck_configuracion_horas
         CHECK (hora_corte > hora_entrada),
+    CONSTRAINT ck_configuracion_nivel
+        CHECK (
+            nivel_educativo IS NULL
+            OR nivel_educativo IN ('INICIAL', 'PRIMARIA', 'SECUNDARIA')
+        ),
+    CONSTRAINT ck_configuracion_desfase
+        CHECK (desfase_reloj_minutos BETWEEN 1 AND 120),
     CONSTRAINT ck_configuracion_vigencia
         CHECK (
             vigente_hasta IS NULL
@@ -357,8 +419,19 @@ CREATE TABLE registro_asistencia (
         NOT NULL DEFAULT 'SINCRONIZADO',
     sincronizado_en TIMESTAMPTZ,
     observacion VARCHAR(250),
+    -- hora en que llegó el estudiante después de la hora
+    -- de corte: el registro sigue como INASISTENCIA
+    ingreso_tardio_en TIMESTAMPTZ,
+    -- la hora del dispositivo difería de la del servidor
+    -- más de lo permitido: requiere revisión
+    revision_reloj BOOLEAN NOT NULL DEFAULT FALSE,
 
     CONSTRAINT pk_registro_asistencia PRIMARY KEY (id_registro),
+    CONSTRAINT ck_asistencia_ingreso_tardio
+        CHECK (
+            ingreso_tardio_en IS NULL
+            OR estado = 'INASISTENCIA'
+        ),
     CONSTRAINT uq_asistencia_matricula_fecha
         UNIQUE (id_matricula, fecha_asistencia),
     CONSTRAINT uq_asistencia_sincronizacion
@@ -444,12 +517,18 @@ CREATE TABLE alerta (
     tipo VARCHAR(20) NOT NULL,
     nivel VARCHAR(15) NOT NULL,
     cantidad_acumulada SMALLINT NOT NULL,
+    -- primer día del mes evaluado: una alerta por nivel y mes
+    mes_referencia DATE NOT NULL,
     estado VARCHAR(15) NOT NULL DEFAULT 'PENDIENTE',
     generada_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atendida_en TIMESTAMPTZ,
     observacion TEXT,
 
     CONSTRAINT pk_alerta PRIMARY KEY (id_alerta),
+    CONSTRAINT uq_alerta_matricula_mes
+        UNIQUE (id_matricula, tipo, nivel, mes_referencia),
+    CONSTRAINT ck_alerta_mes
+        CHECK (EXTRACT(DAY FROM mes_referencia) = 1),
     CONSTRAINT ck_alerta_tipo
         CHECK (tipo IN ('TARDANZAS', 'INASISTENCIAS')),
     CONSTRAINT ck_alerta_nivel
@@ -479,8 +558,13 @@ CREATE TABLE alerta (
 
 CREATE TABLE notificacion (
     id_notificacion BIGINT GENERATED ALWAYS AS IDENTITY,
-    id_registro BIGINT NOT NULL,
+    -- origen: un registro (TARDANZA, INASISTENCIA) o una alerta
+    id_registro BIGINT,
+    id_alerta BIGINT,
     id_apoderado BIGINT NOT NULL,
+    -- quien envió el mensaje desde el celular del colegio
+    id_usuario_envio BIGINT,
+    tipo VARCHAR(15) NOT NULL,
     canal VARCHAR(15) NOT NULL,
     destino VARCHAR(254) NOT NULL,
     mensaje TEXT NOT NULL,
@@ -491,10 +575,19 @@ CREATE TABLE notificacion (
     detalle_error TEXT,
 
     CONSTRAINT pk_notificacion PRIMARY KEY (id_notificacion),
+    CONSTRAINT ck_notificacion_tipo
+        CHECK (tipo IN ('TARDANZA', 'INASISTENCIA', 'ALERTA')),
+    CONSTRAINT ck_notificacion_origen
+        CHECK (
+            (tipo = 'ALERTA' AND id_alerta IS NOT NULL AND id_registro IS NULL)
+            OR (tipo <> 'ALERTA' AND id_registro IS NOT NULL AND id_alerta IS NULL)
+        ),
     CONSTRAINT ck_notificacion_canal
         CHECK (canal IN ('WHATSAPP', 'CORREO', 'SMS')),
+    -- ANULADA: la inasistencia que la originó se corrigió
+    -- antes del envío (lectura sin conexión que llegó tarde)
     CONSTRAINT ck_notificacion_estado
-        CHECK (estado IN ('PENDIENTE', 'ENVIADA', 'FALLIDA')),
+        CHECK (estado IN ('PENDIENTE', 'ENVIADA', 'FALLIDA', 'ANULADA')),
     CONSTRAINT ck_notificacion_intentos
         CHECK (numero_intentos >= 0),
     CONSTRAINT ck_notificacion_envio
@@ -506,9 +599,17 @@ CREATE TABLE notificacion (
         FOREIGN KEY (id_registro)
         REFERENCES registro_asistencia(id_registro)
         ON DELETE RESTRICT,
+    CONSTRAINT fk_notificacion_alerta
+        FOREIGN KEY (id_alerta)
+        REFERENCES alerta(id_alerta)
+        ON DELETE RESTRICT,
     CONSTRAINT fk_notificacion_apoderado
         FOREIGN KEY (id_apoderado)
         REFERENCES apoderado(id_apoderado)
+        ON DELETE RESTRICT,
+    CONSTRAINT fk_notificacion_usuario_envio
+        FOREIGN KEY (id_usuario_envio)
+        REFERENCES usuario(id_usuario)
         ON DELETE RESTRICT
 );
 
@@ -545,9 +646,24 @@ CREATE UNIQUE INDEX uq_periodo_activo
     ON periodo_academico (estado)
     WHERE estado = 'ACTIVO';
 
-CREATE UNIQUE INDEX uq_configuracion_activa_periodo
-    ON configuracion (id_periodo)
+-- Una configuración activa por periodo y nivel
+-- (NULL = todos los niveles)
+CREATE UNIQUE INDEX uq_configuracion_activa_periodo_nivel
+    ON configuracion (id_periodo, COALESCE(nivel_educativo, 'TODOS'))
     WHERE activo = TRUE;
+
+CREATE INDEX idx_asignacion_usuario_periodo
+    ON asignacion_docente (id_usuario, id_periodo)
+    WHERE activo = TRUE;
+
+-- Un solo tutor activo por sección y periodo
+CREATE UNIQUE INDEX uq_asignacion_tutor_seccion
+    ON asignacion_docente (id_seccion, id_periodo)
+    WHERE tipo = 'TUTOR' AND activo = TRUE;
+
+CREATE INDEX idx_asistencia_revision_reloj
+    ON registro_asistencia (fecha_asistencia)
+    WHERE revision_reloj = TRUE;
 
 CREATE INDEX idx_credencial_estudiante_estado
     ON credencial (id_estudiante, estado);
@@ -592,5 +708,8 @@ CREATE INDEX idx_notificacion_apoderado_fecha
 
 CREATE INDEX idx_notificacion_registro
     ON notificacion (id_registro);
+
+CREATE INDEX idx_notificacion_alerta
+    ON notificacion (id_alerta);
 
 COMMIT;
