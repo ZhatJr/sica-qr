@@ -67,11 +67,46 @@ public class ServicioAutenticacionImpl implements ServicioAutenticacion {
         auditoria.registrar(usuario.getIdUsuario(), "LOGIN", "usuario", usuario.getIdUsuario(),
                 Map.of("resultado", "exitoso"), ip);
 
+        return aSesion(usuario);
+    }
+
+    @Override
+    @Transactional
+    public UsuarioSesion cambiarClave(Long idUsuario, String claveActual, String claveNueva, String ip) {
+        Usuario usuario = usuarioRepositorio.findById(idUsuario)
+                .orElseThrow(() -> new ReglaNegocioException("Usuario no encontrado"));
+
+        if (!UtilClave.coincide(StringUtils.defaultString(claveActual), usuario.getClaveHash())) {
+            throw new ReglaNegocioException("La contraseña actual no es correcta");
+        }
+        validarClaveNueva(claveNueva);
+        if (UtilClave.coincide(claveNueva, usuario.getClaveHash())) {
+            throw new ReglaNegocioException("La nueva contraseña debe ser distinta de la actual");
+        }
+
+        usuario.setClaveHash(UtilClave.cifrar(claveNueva));
+        usuario.setDebeCambiarClave(false);
+        usuarioRepositorio.save(usuario);
+        auditoria.registrar(idUsuario, "UPDATE", "usuario", idUsuario, Map.of("accion", "cambio de contraseña"), ip);
+        return aSesion(usuario);
+    }
+
+    /** Política de contraseñas: al menos 8 caracteres, con letras y números. */
+    static void validarClaveNueva(String clave) {
+        if (StringUtils.length(clave) < 8
+                || !clave.chars().anyMatch(Character::isLetter)
+                || !clave.chars().anyMatch(Character::isDigit)) {
+            throw new ReglaNegocioException("La contraseña debe tener al menos 8 caracteres, con letras y números");
+        }
+    }
+
+    private UsuarioSesion aSesion(Usuario usuario) {
         return new UsuarioSesion(
                 usuario.getIdUsuario(),
                 usuario.getNombreUsuario(),
                 usuario.getNombres() + " " + usuario.getApellidos(),
-                usuario.getRol().getNombre());
+                usuario.getRol().getNombre(),
+                Boolean.TRUE.equals(usuario.getDebeCambiarClave()));
     }
 
     @Override

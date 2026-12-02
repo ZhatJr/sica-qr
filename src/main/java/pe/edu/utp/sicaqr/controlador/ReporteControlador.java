@@ -48,7 +48,7 @@ public class ReporteControlador {
         LocalDate inicio = desde != null ? desde : LocalDate.now();
         LocalDate fin = hasta != null ? hasta : LocalDate.now();
 
-        List<FilaAsistencia> filas = servicioAsistencia.consultar(idSeccion, inicio, fin);
+        List<FilaAsistencia> filas = servicioAsistencia.consultar(idSeccion, inicio, fin, usuario);
         byte[] archivo = servicioReporte.generarReporteAsistencia(filas, inicio, fin);
 
         auditoria.registrar(usuario.idUsuario(), "EXPORT", "registro_asistencia", null,

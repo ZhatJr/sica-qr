@@ -23,3 +23,5 @@ desktop.ini
 # ---------- Contraseña local ----------
 config/
 bin/
+# ---------- Fotos de los estudiantes (datos personales) ----------
+fotos/

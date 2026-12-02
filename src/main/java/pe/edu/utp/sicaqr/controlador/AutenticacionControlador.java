@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+import pe.edu.utp.sicaqr.dto.CambioClavePeticion;
 import pe.edu.utp.sicaqr.dto.LoginPeticion;
 import pe.edu.utp.sicaqr.dto.UsuarioSesion;
 import pe.edu.utp.sicaqr.seguridad.ControlAcceso;
@@ -56,6 +57,17 @@ public class AutenticacionControlador {
         }
         SecurityContextHolder.clearContext();
         return ResponseEntity.noContent().build();
+    }
+
+    /** PUT /api/auth/clave  { "claveActual": "...", "claveNueva": "..." } */
+    @PutMapping("/clave")
+    public UsuarioSesion cambiarClave(@RequestBody CambioClavePeticion peticion, HttpServletRequest request) {
+        UsuarioSesion actual = ControlAcceso.usuarioActual();
+        UsuarioSesion actualizado = servicioAutenticacion.cambiarClave(actual.idUsuario(),
+                peticion.claveActual(), peticion.claveNueva(), request.getRemoteAddr());
+        // La sesión deja de exigir el cambio de contraseña
+        ControlAcceso.registrarAutenticacion(actualizado, request.getSession(true));
+        return actualizado;
     }
 
     /** GET /api/auth/sesion: usuario de la sesión actual. */

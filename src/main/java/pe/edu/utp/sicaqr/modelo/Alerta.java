@@ -1,6 +1,7 @@
 package pe.edu.utp.sicaqr.modelo;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
@@ -33,6 +34,10 @@ public class Alerta {
     @Column(name = "cantidad_acumulada")
     private Integer cantidadAcumulada;
 
+    /** Primer día del mes evaluado: una alerta por tipo, nivel y mes. */
+    @Column(name = "mes_referencia")
+    private LocalDate mesReferencia;
+
     @Column(name = "estado")
     private String estado = "PENDIENTE";
 
@@ -62,6 +67,9 @@ public class Alerta {
 
     public Integer getCantidadAcumulada() { return cantidadAcumulada; }
     public void setCantidadAcumulada(Integer cantidadAcumulada) { this.cantidadAcumulada = cantidadAcumulada; }
+
+    public LocalDate getMesReferencia() { return mesReferencia; }
+    public void setMesReferencia(LocalDate mesReferencia) { this.mesReferencia = mesReferencia; }
 
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }

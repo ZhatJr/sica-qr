@@ -35,4 +35,11 @@ public interface RegistroAsistenciaRepositorio extends JpaRepository<RegistroAsi
 
     /** Cantidad de registros de una fecha. */
     long countByFechaAsistencia(LocalDate fecha);
+
+    /** Registros de una fecha (para la inasistencia automática). */
+    List<RegistroAsistencia> findByFechaAsistencia(LocalDate fecha);
+
+    /** Registros de una matrícula en un rango, del más antiguo al más reciente (alertas, historial). */
+    List<RegistroAsistencia> findByMatriculaAndFechaAsistenciaBetweenOrderByFechaAsistenciaAsc(
+            Matricula matricula, LocalDate desde, LocalDate hasta);
 }

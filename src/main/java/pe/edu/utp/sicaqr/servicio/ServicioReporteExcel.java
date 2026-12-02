@@ -57,9 +57,11 @@ public class ServicioReporteExcel implements ServicioReporte {
             long puntuales = filas.stream().filter(f -> "PUNTUAL".equals(f.estado())).count();
             long tardanzas = filas.stream().filter(f -> "TARDANZA".equals(f.estado())).count();
             long faltas = filas.stream().filter(f -> "INASISTENCIA".equals(f.estado())).count();
+            long justificadas = filas.stream().filter(FilaAsistencia::justificado).count();
             escribir(hoja, 4, 0, "Puntuales: " + puntuales, negrita);
             escribir(hoja, 4, 2, "Tardanzas: " + tardanzas, negrita);
             escribir(hoja, 4, 3, "Inasistencias: " + faltas, negrita);
+            escribir(hoja, 4, 5, "Justificadas: " + justificadas, negrita);
 
             // ---------- Encabezados de la tabla ----------
             int filaActual = 6;
@@ -75,7 +77,8 @@ public class ServicioReporteExcel implements ServicioReporte {
             for (FilaAsistencia f : filas) {
                 Row fila = hoja.createRow(filaActual++);
                 String[] valores = {Formato.fecha(f.fecha()), f.codigo(), f.estudiante(), f.seccion(),
-                        f.hora(), f.estado(), f.metodo(), f.origen()};
+                        f.hora(), Formato.estado(f.estado(), f.justificado(), f.ingresoTardio()),
+                        f.metodo(), f.origen()};
                 for (int i = 0; i < valores.length; i++) {
                     Cell celda = fila.createCell(i);
                     celda.setCellValue(valores[i]);

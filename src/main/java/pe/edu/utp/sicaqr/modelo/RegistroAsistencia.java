@@ -58,6 +58,14 @@ public class RegistroAsistencia {
     @Column(name = "observacion")
     private String observacion;
 
+    /** Hora de llegada posterior a la hora de corte; el estado sigue siendo INASISTENCIA. */
+    @Column(name = "ingreso_tardio_en")
+    private LocalDateTime ingresoTardioEn;
+
+    /** La hora del dispositivo difería de la del servidor más de lo permitido. */
+    @Column(name = "revision_reloj")
+    private Boolean revisionReloj = false;
+
     public Long getIdRegistro() { return idRegistro; }
     public void setIdRegistro(Long idRegistro) { this.idRegistro = idRegistro; }
 
@@ -96,4 +104,10 @@ public class RegistroAsistencia {
 
     public String getObservacion() { return observacion; }
     public void setObservacion(String observacion) { this.observacion = observacion; }
+
+    public LocalDateTime getIngresoTardioEn() { return ingresoTardioEn; }
+    public void setIngresoTardioEn(LocalDateTime ingresoTardioEn) { this.ingresoTardioEn = ingresoTardioEn; }
+
+    public Boolean getRevisionReloj() { return revisionReloj; }
+    public void setRevisionReloj(Boolean revisionReloj) { this.revisionReloj = revisionReloj; }
 }

@@ -3,6 +3,7 @@ package pe.edu.utp.sicaqr.servicio;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pe.edu.utp.sicaqr.dto.CorreccionPeticion;
 import pe.edu.utp.sicaqr.dto.FilaAsistencia;
 import pe.edu.utp.sicaqr.dto.RegistroDniPeticion;
 import pe.edu.utp.sicaqr.dto.RegistroQrPeticion;
@@ -18,9 +19,9 @@ import pe.edu.utp.sicaqr.modelo.Matricula;
 import pe.edu.utp.sicaqr.modelo.PeriodoAcademico;
 import pe.edu.utp.sicaqr.modelo.RegistroAsistencia;
 import pe.edu.utp.sicaqr.repositorio.CalendarioEscolarRepositorio;
-import pe.edu.utp.sicaqr.repositorio.ConfiguracionRepositorio;
 import pe.edu.utp.sicaqr.repositorio.CredencialRepositorio;
 import pe.edu.utp.sicaqr.repositorio.EstudianteRepositorio;
+import pe.edu.utp.sicaqr.repositorio.JustificacionRepositorio;
 import pe.edu.utp.sicaqr.repositorio.MatriculaRepositorio;
 import pe.edu.utp.sicaqr.repositorio.PeriodoAcademicoRepositorio;
 import pe.edu.utp.sicaqr.repositorio.RegistroAsistenciaRepositorio;
@@ -34,7 +35,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Implementación del registro y la consulta de asistencia.
@@ -48,33 +51,45 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
     private final EstudianteRepositorio estudianteRepositorio;
     private final MatriculaRepositorio matriculaRepositorio;
     private final PeriodoAcademicoRepositorio periodoRepositorio;
-    private final ConfiguracionRepositorio configuracionRepositorio;
+    private final ServicioHorario servicioHorario;
     private final CalendarioEscolarRepositorio calendarioRepositorio;
     private final RegistroAsistenciaRepositorio registroRepositorio;
     private final SeccionRepositorio seccionRepositorio;
     private final UsuarioRepositorio usuarioRepositorio;
     private final ServicioAuditoria auditoria;
+    private final ServicioNotificacion servicioNotificacion;
+    private final ServicioAlertas servicioAlertas;
+    private final ServicioAlcance servicioAlcance;
+    private final JustificacionRepositorio justificacionRepositorio;
 
     public ServicioAsistenciaImpl(CredencialRepositorio credencialRepositorio,
                                   EstudianteRepositorio estudianteRepositorio,
                                   MatriculaRepositorio matriculaRepositorio,
                                   PeriodoAcademicoRepositorio periodoRepositorio,
-                                  ConfiguracionRepositorio configuracionRepositorio,
+                                  ServicioHorario servicioHorario,
                                   CalendarioEscolarRepositorio calendarioRepositorio,
                                   RegistroAsistenciaRepositorio registroRepositorio,
                                   SeccionRepositorio seccionRepositorio,
                                   UsuarioRepositorio usuarioRepositorio,
-                                  ServicioAuditoria auditoria) {
+                                  ServicioAuditoria auditoria,
+                                  ServicioNotificacion servicioNotificacion,
+                                  ServicioAlertas servicioAlertas,
+                                  ServicioAlcance servicioAlcance,
+                                  JustificacionRepositorio justificacionRepositorio) {
         this.credencialRepositorio = credencialRepositorio;
         this.estudianteRepositorio = estudianteRepositorio;
         this.matriculaRepositorio = matriculaRepositorio;
         this.periodoRepositorio = periodoRepositorio;
-        this.configuracionRepositorio = configuracionRepositorio;
+        this.servicioHorario = servicioHorario;
         this.calendarioRepositorio = calendarioRepositorio;
         this.registroRepositorio = registroRepositorio;
         this.seccionRepositorio = seccionRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
         this.auditoria = auditoria;
+        this.servicioNotificacion = servicioNotificacion;
+        this.servicioAlertas = servicioAlertas;
+        this.servicioAlcance = servicioAlcance;
+        this.justificacionRepositorio = justificacionRepositorio;
     }
 
     // =====================================================
@@ -106,8 +121,8 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
                 .orElseThrow(() -> new ReglaNegocioException(
                         "Credencial no válida o revocada. Use el registro por DNI."));
 
-        return registrar(credencial.getEstudiante(), peticion.capturadoEn(), uuidSincronizacion,
-                "QR", null, usuario, ip);
+        return registrar(credencial.getEstudiante(), peticion.capturadoEn(), peticion.enviadoEn(),
+                uuidSincronizacion, "QR", null, usuario, ip);
     }
 
     @Override
@@ -126,44 +141,38 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
         String observacion = StringUtils.defaultIfBlank(peticion.observacion(),
                 "Registro por DNI: el estudiante no portó su credencial");
 
-        return registrar(estudiante, null, UUID.randomUUID(), "MANUAL",
+        return registrar(estudiante, null, null, UUID.randomUUID(), "MANUAL",
                 StringUtils.left(observacion, 250), usuario, ip);
     }
 
     /** Pasos comunes al registro por QR y por DNI. */
-    private ResultadoRegistro registrar(Estudiante estudiante, LocalDateTime capturadoEn, UUID uuidSincronizacion,
-                                        String metodo, String observacion, UsuarioSesion usuario, String ip) {
+    private ResultadoRegistro registrar(Estudiante estudiante, LocalDateTime capturadoEn, LocalDateTime enviadoEn,
+                                        UUID uuidSincronizacion, String metodo, String observacion,
+                                        UsuarioSesion usuario, String ip) {
 
         LocalDateTime ahora = LocalDateTime.now();
 
-        // Sin hora de captura, o con hora futura, se usa la hora del servidor
-        if (capturadoEn == null || capturadoEn.isAfter(ahora)) {
-            capturadoEn = ahora;
-        }
-        LocalDate fecha = capturadoEn.toLocalDate();
-
         PeriodoAcademico periodo = periodoRepositorio.findByEstado("ACTIVO")
                 .orElseThrow(() -> new ReglaNegocioException("No hay un año escolar activo"));
+
+        Matricula matricula = matriculaRepositorio.findByEstudianteAndPeriodoAndEstado(estudiante, periodo, "ACTIVA")
+                .orElseThrow(() -> new ReglaNegocioException(
+                        Formato.nombre(estudiante) + " no tiene matrícula activa en el año escolar"));
+
+        Configuracion configuracion = servicioHorario.configuracionDe(periodo,
+                matricula.getSeccion().getGrado().getNivelEducativo());
+
+        // Hora real de la lectura: se corrige el desfase del reloj del celular
+        CorreccionReloj.Resultado lectura = CorreccionReloj.corregir(
+                capturadoEn, enviadoEn, ahora, configuracion.getDesfaseRelojMinutos());
+        capturadoEn = lectura.capturadoEn();
+        LocalDate fecha = capturadoEn.toLocalDate();
 
         Optional<CalendarioEscolar> dia = calendarioRepositorio.findByPeriodoAndFecha(periodo, fecha);
         if (dia.isPresent() && !dia.get().getEsLaborable()) {
             throw new ReglaNegocioException("El " + Formato.fecha(fecha) + " no es día de clases ("
                     + dia.get().getDescripcion() + ")");
         }
-
-        Matricula matricula = matriculaRepositorio.findByEstudianteAndPeriodoAndEstado(estudiante, periodo, "ACTIVA")
-                .orElseThrow(() -> new ReglaNegocioException(
-                        Formato.nombre(estudiante) + " no tiene matrícula activa en el año escolar"));
-
-        // Un registro por estudiante por día
-        Optional<RegistroAsistencia> duplicado = registroRepositorio.findByMatriculaAndFechaAsistencia(matricula, fecha);
-        if (duplicado.isPresent()) {
-            throw new ReglaNegocioException(Formato.nombre(estudiante) + " ya registró su ingreso hoy a las "
-                    + Formato.hora(duplicado.get().getCapturadoEn()));
-        }
-
-        Configuracion configuracion = configuracionRepositorio.findByPeriodoAndActivoTrue(periodo)
-                .orElseThrow(() -> new ReglaNegocioException("No hay una configuración de horario activa"));
 
         // RF-02: se clasifica con la hora de captura, no con la hora de llegada al servidor
         String estado = ClasificadorAsistencia.clasificar(
@@ -174,6 +183,13 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
 
         // Lectura con más de 2 minutos de antigüedad: llegó desde la cola sin conexión
         boolean sinConexion = Duration.between(capturadoEn, ahora).toMinutes() >= 2;
+
+        // Un registro por estudiante por día
+        Optional<RegistroAsistencia> existente = registroRepositorio.findByMatriculaAndFechaAsistencia(matricula, fecha);
+        if (existente.isPresent()) {
+            return actualizarInasistenciaAutomatica(existente.get(), estado, capturadoEn, metodo, sinConexion,
+                    lectura.requiereRevision(), usuario, ip);
+        }
 
         RegistroAsistencia registro = new RegistroAsistencia();
         registro.setMatricula(matricula);
@@ -187,10 +203,74 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
         registro.setOrigenRegistro(sinConexion ? "SIN_CONEXION" : "EN_LINEA");
         registro.setSincronizadoEn(sinConexion ? ahora : null);
         registro.setObservacion(observacion);
+        registro.setRevisionReloj(lectura.requiereRevision());
+        // Llegó después de la hora de corte: inasistencia, pero queda constancia de que vino
+        if (ClasificadorAsistencia.INASISTENCIA.equals(estado)) {
+            registro.setIngresoTardioEn(capturadoEn);
+        }
         registroRepositorio.save(registro);
 
         auditoria.registrar(usuario.idUsuario(), "INSERT", "registro_asistencia", registro.getIdRegistro(),
                 Map.of("estudiante", estudiante.getCodigo(), "estado", estado, "metodo", metodo), ip);
+
+        servicioNotificacion.prepararPorRegistro(registro);
+        servicioAlertas.evaluarMatricula(matricula, fecha);
+
+        return aResultado(registro, mensajeSegunEstado(estado));
+    }
+
+    /**
+     * El estudiante ya tiene registro en la fecha. Solo se acepta si es la inasistencia
+     * que el sistema creó a la hora de corte:
+     * <ul>
+     *   <li>lectura tomada antes del corte (llegó tarde desde la cola sin conexión):
+     *       reemplaza a la inasistencia y anula su aviso pendiente;</li>
+     *   <li>lectura posterior al corte: la inasistencia se mantiene y se anota la hora de llegada.</li>
+     * </ul>
+     */
+    private ResultadoRegistro actualizarInasistenciaAutomatica(RegistroAsistencia registro, String estado,
+                                                               LocalDateTime capturadoEn, String metodo,
+                                                               boolean sinConexion, boolean revisionReloj,
+                                                               UsuarioSesion usuario, String ip) {
+        String nombre = Formato.nombre(registro.getMatricula().getEstudiante());
+
+        boolean automatica = "AUTOMATICO".equals(registro.getMetodoRegistro());
+        if (!automatica || registro.getIngresoTardioEn() != null) {
+            String hora = registro.getIngresoTardioEn() != null
+                    ? Formato.hora(registro.getIngresoTardioEn())
+                    : Formato.hora(registro.getCapturadoEn());
+            throw new ReglaNegocioException(nombre + " ya registró su ingreso hoy a las " + hora);
+        }
+
+        if (ClasificadorAsistencia.INASISTENCIA.equals(estado)) {
+            registro.setIngresoTardioEn(capturadoEn);
+            registro.setRevisionReloj(revisionReloj);
+            registroRepositorio.save(registro);
+            auditoria.registrar(usuario.idUsuario(), "UPDATE", "registro_asistencia", registro.getIdRegistro(),
+                    Map.of("ingreso_tardio", Formato.hora(capturadoEn), "metodo", metodo), ip);
+            return aResultado(registro, "Llegó después de la hora de corte: queda como inasistencia, "
+                    + "con ingreso a las " + Formato.hora(capturadoEn));
+        }
+
+        String estadoAnterior = registro.getEstado();
+        LocalDateTime ahora = LocalDateTime.now();
+        registro.setEstado(estado);
+        registro.setCapturadoEn(capturadoEn);
+        registro.setRegistradoEn(ahora);
+        registro.setMetodoRegistro(metodo);
+        registro.setUsuarioRegistro(usuarioRepositorio.getReferenceById(usuario.idUsuario()));
+        registro.setOrigenRegistro(sinConexion ? "SIN_CONEXION" : "EN_LINEA");
+        registro.setSincronizadoEn(sinConexion ? ahora : null);
+        registro.setRevisionReloj(revisionReloj);
+        registro.setObservacion("Lectura recibida después de la hora de corte; reemplaza a la inasistencia automática");
+        registroRepositorio.save(registro);
+
+        servicioNotificacion.anularPendientes(registro);
+        servicioNotificacion.prepararPorRegistro(registro);
+        servicioAlertas.evaluarMatricula(registro.getMatricula(), registro.getFechaAsistencia());
+
+        auditoria.registrar(usuario.idUsuario(), "UPDATE", "registro_asistencia", registro.getIdRegistro(),
+                Map.of("estado_anterior", estadoAnterior, "estado_nuevo", estado, "metodo", metodo), ip);
 
         return aResultado(registro, mensajeSegunEstado(estado));
     }
@@ -201,7 +281,7 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
 
     @Override
     @Transactional(readOnly = true)
-    public List<FilaAsistencia> consultar(Long idSeccion, LocalDate desde, LocalDate hasta) {
+    public List<FilaAsistencia> consultar(Long idSeccion, LocalDate desde, LocalDate hasta, UsuarioSesion usuario) {
         LocalDate hoy = LocalDate.now();
         if (desde == null) desde = hoy;
         if (hasta == null) hasta = hoy;
@@ -210,12 +290,86 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
             throw new ReglaNegocioException("La fecha inicial no puede ser posterior a la final");
         }
 
+        servicioAlcance.verificar(usuario, idSeccion);
+
         List<RegistroAsistencia> registros = (idSeccion == null)
                 ? registroRepositorio.findByFechaAsistenciaBetweenOrderByFechaAsistenciaDescCapturadoEnDesc(desde, hasta)
                 : registroRepositorio.findByMatriculaSeccionIdSeccionAndFechaAsistenciaBetweenOrderByFechaAsistenciaDescCapturadoEnDesc(
                         idSeccion, desde, hasta);
 
-        return registros.stream().map(this::aFila).toList();
+        // El docente solo ve sus secciones
+        Optional<Set<Long>> permitidas = servicioAlcance.seccionesPermitidas(usuario);
+        if (permitidas.isPresent()) {
+            registros = registros.stream()
+                    .filter(r -> permitidas.get().contains(r.getMatricula().getSeccion().getIdSeccion()))
+                    .toList();
+        }
+
+        Set<Long> justificados = registros.isEmpty() ? Set.of()
+                : justificacionRepositorio.findByRegistroInAndEstado(registros, "APROBADA").stream()
+                        .map(j -> j.getRegistro().getIdRegistro())
+                        .collect(Collectors.toSet());
+
+        return registros.stream().map(r -> aFila(r, justificados.contains(r.getIdRegistro()))).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<FilaAsistencia> historial(String documento, UsuarioSesion usuario) {
+        String valor = StringUtils.upperCase(StringUtils.trimToEmpty(documento));
+        boolean esDni = valor.length() == 8 && StringUtils.isNumeric(valor);
+        if (!esDni && !valor.startsWith("EST-")) {
+            throw new ReglaNegocioException("Ingrese el DNI (8 dígitos) o el código del estudiante");
+        }
+        Estudiante estudiante = (esDni ? estudianteRepositorio.findByDni(valor) : estudianteRepositorio.findByCodigo(valor))
+                .orElseThrow(() -> new ReglaNegocioException("No se encontró un estudiante con ese DNI o código"));
+        PeriodoAcademico periodo = periodoRepositorio.findByEstado("ACTIVO")
+                .orElseThrow(() -> new ReglaNegocioException("No hay un año escolar activo"));
+        Matricula matricula = matriculaRepositorio.findByEstudianteAndPeriodo(estudiante, periodo)
+                .orElseThrow(() -> new ReglaNegocioException(Formato.nombre(estudiante) + " no tiene matrícula este año"));
+        servicioAlcance.verificar(usuario, matricula.getSeccion().getIdSeccion());
+
+        List<RegistroAsistencia> registros = registroRepositorio
+                .findByMatriculaAndFechaAsistenciaBetweenOrderByFechaAsistenciaAsc(
+                        matricula, periodo.getFechaInicio(), periodo.getFechaFin());
+        Set<Long> justificados = registros.isEmpty() ? Set.of()
+                : justificacionRepositorio.findByRegistroInAndEstado(registros, "APROBADA").stream()
+                        .map(j -> j.getRegistro().getIdRegistro())
+                        .collect(Collectors.toSet());
+        return registros.stream().map(r -> aFila(r, justificados.contains(r.getIdRegistro()))).toList();
+    }
+
+    @Override
+    @Transactional
+    public FilaAsistencia corregir(Long idRegistro, CorreccionPeticion p, UsuarioSesion administrador, String ip) {
+        if (p == null || StringUtils.isBlank(p.motivo()) || !List.of(ClasificadorAsistencia.PUNTUAL,
+                ClasificadorAsistencia.TARDANZA, ClasificadorAsistencia.INASISTENCIA).contains(p.estado())) {
+            throw new ReglaNegocioException("Indique el estado correcto y el motivo de la corrección");
+        }
+        RegistroAsistencia registro = registroRepositorio.findById(idRegistro)
+                .orElseThrow(() -> new ReglaNegocioException("El registro no existe"));
+        String anterior = registro.getEstado();
+        if (anterior.equals(p.estado())) {
+            throw new ReglaNegocioException("El registro ya tiene ese estado");
+        }
+
+        registro.setEstado(p.estado());
+        if (!ClasificadorAsistencia.INASISTENCIA.equals(p.estado())) {
+            registro.setIngresoTardioEn(null);
+        }
+        registro.setRevisionReloj(false);
+        registro.setObservacion(StringUtils.left("Corregido de " + anterior + " a " + p.estado() + ": "
+                + p.motivo().trim(), 250));
+        registroRepositorio.save(registro);
+
+        // El aviso pendiente del estado anterior ya no corresponde
+        servicioNotificacion.anularPendientes(registro);
+        servicioNotificacion.prepararPorRegistro(registro);
+
+        auditoria.registrar(administrador.idUsuario(), "UPDATE", "registro_asistencia", idRegistro,
+                Map.of("estado_anterior", anterior, "estado_nuevo", p.estado(),
+                        "motivo", StringUtils.left(p.motivo().trim(), 200)), ip);
+        return aFila(registro, false);
     }
 
     @Override
@@ -237,8 +391,10 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SeccionDto> listarSecciones() {
+    public List<SeccionDto> listarSecciones(UsuarioSesion usuario) {
+        Optional<Set<Long>> permitidas = servicioAlcance.seccionesPermitidas(usuario);
         return seccionRepositorio.findByActivoTrueOrderByIdSeccionAsc().stream()
+                .filter(s -> permitidas.map(p -> p.contains(s.getIdSeccion())).orElse(true))
                 .map(s -> new SeccionDto(s.getIdSeccion(), Formato.seccion(s)))
                 .toList();
     }
@@ -270,14 +426,14 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
                 e.getCodigo(),
                 Formato.nombre(e),
                 Formato.seccion(r.getMatricula().getSeccion()),
-                e.getFotoUrl(),
-                Formato.hora(r.getCapturadoEn()),
+                e.getFotoUrl() == null ? null : "/api/estudiantes/" + e.getIdEstudiante() + "/foto",
+                Formato.hora(r.getIngresoTardioEn() != null ? r.getIngresoTardioEn() : r.getCapturadoEn()),
                 r.getEstado(),
                 r.getMetodoRegistro(),
                 mensaje);
     }
 
-    private FilaAsistencia aFila(RegistroAsistencia r) {
+    private FilaAsistencia aFila(RegistroAsistencia r, boolean justificado) {
         Estudiante e = r.getMatricula().getEstudiante();
         return new FilaAsistencia(
                 r.getIdRegistro(),
@@ -288,6 +444,9 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
                 Formato.hora(r.getCapturadoEn()),
                 r.getEstado(),
                 r.getMetodoRegistro(),
-                r.getOrigenRegistro());
+                r.getOrigenRegistro(),
+                justificado,
+                r.getIngresoTardioEn() == null ? null : Formato.hora(r.getIngresoTardioEn()),
+                Boolean.TRUE.equals(r.getRevisionReloj()));
     }
 }

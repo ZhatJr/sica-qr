@@ -2,7 +2,11 @@ package pe.edu.utp.sicaqr.dto;
 
 import java.time.LocalDateTime;
 
-/** Notificación para el seguimiento de envíos (V06). */
+/**
+ * Aviso al apoderado (V06, RF-06).
+ *
+ * @param enlace enlace de WhatsApp con el mensaje listo para enviar desde el celular del colegio
+ */
 public record NotificacionDto(
         Long idNotificacion,
         String apoderado,
@@ -13,5 +17,9 @@ public record NotificacionDto(
         String estado,
         Integer intentos,
         LocalDateTime creadaEn,
-        String detalleError) {
+        String detalleError,
+        String tipo,
+        String enlace,
+        String enviadoPor,
+        LocalDateTime enviadaEn) {
 }

@@ -3,7 +3,7 @@ package pe.edu.utp.sicaqr.dto;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** Justificación para la bandeja de revisión (V07). */
+/** Justificación registrada (V07, RF-05). */
 public record JustificacionDto(
         Long idJustificacion,
         String estudiante,
@@ -13,5 +13,6 @@ public record JustificacionDto(
         String motivo,
         String estado,
         LocalDateTime presentadaEn,
-        String revisor) {
+        String revisor,
+        String observacion) {
 }

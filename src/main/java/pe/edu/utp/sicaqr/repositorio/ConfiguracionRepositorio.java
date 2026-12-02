@@ -5,7 +5,7 @@ import org.springframework.stereotype.Repository;
 import pe.edu.utp.sicaqr.modelo.Configuracion;
 import pe.edu.utp.sicaqr.modelo.PeriodoAcademico;
 
-import java.util.Optional;
+import java.util.List;
 
 /**
  * Repositorio de la entidad {@link Configuracion}.
@@ -13,6 +13,9 @@ import java.util.Optional;
 @Repository
 public interface ConfiguracionRepositorio extends JpaRepository<Configuracion, Long> {
 
-    /** Configuración activa del periodo (solo puede haber una). */
-    Optional<Configuracion> findByPeriodoAndActivoTrue(PeriodoAcademico periodo);
+    /**
+     * Configuraciones activas del periodo: una general (sin nivel) y, opcionalmente,
+     * una por nivel educativo.
+     */
+    List<Configuracion> findByPeriodoAndActivoTrue(PeriodoAcademico periodo);
 }

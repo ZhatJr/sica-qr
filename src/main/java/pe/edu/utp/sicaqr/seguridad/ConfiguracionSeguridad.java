@@ -18,8 +18,9 @@ import java.nio.charset.StandardCharsets;
 /**
  * Configuración de Spring Security (RF-12).
  * Define qué rol puede usar cada ruta de la API, según el mapeo de ventanas
- * y usuarios (TABLA 25). Spring Security verifica el permiso antes de que la
- * petición llegue al controlador; las rutas de la API no listadas se rechazan.
+ * y usuarios (TABLA 25, ampliada con el módulo de administración). Spring Security
+ * verifica el permiso antes de que la petición llegue al controlador; las rutas de la
+ * API no listadas se rechazan.
  */
 @Configuration
 @EnableWebSecurity
@@ -46,22 +47,41 @@ public class ConfiguracionSeguridad {
                 .authorizeHttpRequests(permisos -> permisos
                         // V01: inicio y cierre de sesión
                         .requestMatchers("/api/auth/login", "/api/auth/logout").permitAll()
-                        // V02: panel y secciones, cualquier usuario autenticado
-                        .requestMatchers("/api/auth/sesion", "/api/panel/**", "/api/secciones").authenticated()
-                        // V03: estudiantes y credenciales QR
+                        // Sesión, cambio de contraseña, panel y secciones: cualquier usuario autenticado
+                        .requestMatchers("/api/auth/sesion", "/api/auth/clave", "/api/panel/**", "/api/secciones")
+                                .authenticated()
+                        // V13: auditoría, también para la dirección
+                        .requestMatchers(HttpMethod.GET, "/api/admin/auditoria")
+                                .hasAnyRole(Roles.ADMINISTRADOR, Roles.DIRECCION)
+                        // V09 a V12: administración
+                        .requestMatchers("/api/admin/**").hasRole(Roles.ADMINISTRADOR)
+                        // Foto del estudiante al escanear (V04) y en el carné (V03)
+                        .requestMatchers(HttpMethod.GET, "/api/estudiantes/*/foto")
+                                .hasAnyRole(Roles.ADMINISTRADOR, Roles.AUXILIAR)
+                        // V03: credenciales QR
                         .requestMatchers("/api/estudiantes", "/api/credenciales/**")
                                 .hasRole(Roles.ADMINISTRADOR)
                         // V04: registro de ingreso
                         .requestMatchers(HttpMethod.POST, "/api/asistencias/qr", "/api/asistencias/dni")
                                 .hasRole(Roles.AUXILIAR)
-                        // V05: consulta de asistencia
-                        .requestMatchers(HttpMethod.GET, "/api/asistencias")
-                                .hasAnyRole(Roles.AUXILIAR, Roles.DOCENTE, Roles.DIRECCION)
-                        // V05: reporte en Excel, V07 justificaciones y V08 alertas
-                        .requestMatchers("/api/reportes/**", "/api/justificaciones", "/api/alertas")
+                        // Cierre manual del día y corrección de registros
+                        .requestMatchers(HttpMethod.POST, "/api/asistencias/cierre").hasRole(Roles.ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/asistencias/*").hasRole(Roles.ADMINISTRADOR)
+                        // V05: consulta de asistencia e historial por estudiante
+                        .requestMatchers(HttpMethod.GET, "/api/asistencias", "/api/asistencias/**")
+                                .hasAnyRole(Roles.ADMINISTRADOR, Roles.AUXILIAR, Roles.DOCENTE, Roles.DIRECCION)
+                        // V05: reporte en Excel
+                        .requestMatchers("/api/reportes/**")
+                                .hasAnyRole(Roles.ADMINISTRADOR, Roles.DOCENTE, Roles.DIRECCION)
+                        // V07: justificaciones; las registra el administrador con lo aprobado en dirección
+                        .requestMatchers(HttpMethod.POST, "/api/justificaciones").hasRole(Roles.ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.GET, "/api/justificaciones")
+                                .hasAnyRole(Roles.ADMINISTRADOR, Roles.DOCENTE, Roles.DIRECCION)
+                        // V08: alertas y su seguimiento
+                        .requestMatchers("/api/alertas", "/api/alertas/**")
                                 .hasAnyRole(Roles.DOCENTE, Roles.DIRECCION)
-                        // V06: notificaciones
-                        .requestMatchers("/api/notificaciones")
+                        // V06: avisos por WhatsApp
+                        .requestMatchers("/api/notificaciones", "/api/notificaciones/**")
                                 .hasAnyRole(Roles.ADMINISTRADOR, Roles.AUXILIAR)
                         // Cualquier otra ruta de la API queda bloqueada
                         .requestMatchers("/api/**").denyAll()

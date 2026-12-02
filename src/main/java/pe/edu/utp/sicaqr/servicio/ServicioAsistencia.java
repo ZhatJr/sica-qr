@@ -1,5 +1,6 @@
 package pe.edu.utp.sicaqr.servicio;
 
+import pe.edu.utp.sicaqr.dto.CorreccionPeticion;
 import pe.edu.utp.sicaqr.dto.FilaAsistencia;
 import pe.edu.utp.sicaqr.dto.RegistroDniPeticion;
 import pe.edu.utp.sicaqr.dto.RegistroQrPeticion;
@@ -20,12 +21,24 @@ public interface ServicioAsistencia {
     /** Registra un ingreso manual por DNI (RF-10). */
     ResultadoRegistro registrarPorDni(RegistroDniPeticion peticion, UsuarioSesion usuario, String ip);
 
-    /** Registros de un rango de fechas, opcionalmente filtrados por sección (RF-04). */
-    List<FilaAsistencia> consultar(Long idSeccion, LocalDate desde, LocalDate hasta);
+    /**
+     * Registros de un rango de fechas, opcionalmente filtrados por sección (RF-04).
+     * El docente solo obtiene los registros de las secciones que tiene asignadas.
+     */
+    List<FilaAsistencia> consultar(Long idSeccion, LocalDate desde, LocalDate hasta, UsuarioSesion usuario);
+
+    /**
+     * Historial del año de un estudiante, buscado por su DNI o su código. El docente solo
+     * puede consultar a los estudiantes de sus secciones.
+     */
+    List<FilaAsistencia> historial(String documento, UsuarioSesion usuario);
+
+    /** Corrige el estado de un registro equivocado; queda en la auditoría con el motivo. */
+    FilaAsistencia corregir(Long idRegistro, CorreccionPeticion peticion, UsuarioSesion administrador, String ip);
 
     /** Indicadores de asistencia de una fecha. */
     ResumenDia resumenDelDia(LocalDate fecha);
 
-    /** Secciones activas. */
-    List<SeccionDto> listarSecciones();
+    /** Secciones activas que el usuario puede consultar. */
+    List<SeccionDto> listarSecciones(UsuarioSesion usuario);
 }

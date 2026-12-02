@@ -5,7 +5,9 @@ import org.springframework.stereotype.Repository;
 import pe.edu.utp.sicaqr.modelo.Estudiante;
 import pe.edu.utp.sicaqr.modelo.Matricula;
 import pe.edu.utp.sicaqr.modelo.PeriodoAcademico;
+import pe.edu.utp.sicaqr.modelo.Seccion;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -20,4 +22,13 @@ public interface MatriculaRepositorio extends JpaRepository<Matricula, Long> {
                                                             String estado);
 
     long countByPeriodoAndEstado(PeriodoAcademico periodo, String estado);
+
+    /** Matrículas de un periodo en el estado indicado. */
+    List<Matricula> findByPeriodoAndEstado(PeriodoAcademico periodo, String estado);
+
+    /** Matrícula del estudiante en el periodo, en cualquier estado (solo hay una por periodo). */
+    Optional<Matricula> findByEstudianteAndPeriodo(Estudiante estudiante, PeriodoAcademico periodo);
+
+    /** Matrículas de una sección en un periodo. */
+    List<Matricula> findBySeccionAndPeriodo(Seccion seccion, PeriodoAcademico periodo);
 }
