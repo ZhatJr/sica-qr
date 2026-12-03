@@ -656,7 +656,21 @@ dialog.modal {
   border: 0; border-radius: 12px; padding: 0; width: min(640px, calc(100vw - 32px));
   box-shadow: 0 18px 50px rgba(18, 38, 28, .28); color: var(--tinta);
 }
-dialog.modal::backdrop { background: rgba(14, 30, 22, .45); }
+dialog.modal::backdrop { background: rgba(15, 35, 40, .45); }
+dialog.modal[open] { animation: aparecer-modal .16s ease-out; }
+@keyframes aparecer-modal { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* Ventana de confirmación (reemplaza al confirm() del navegador) */
+dialog.modal-confirmar { width: min(440px, calc(100vw - 32px)); }
+.modal-confirmar .modal-cuerpo { display: flex; gap: 14px; align-items: flex-start; }
+.modal-confirmar .confirmar-icono {
+  flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--marca-clara); color: var(--marca-oscura); font-weight: 700; font-size: 18px;
+}
+.modal-confirmar .confirmar-icono::before { content: "?"; }
+.modal-confirmar.peligro .confirmar-icono { background: #fbe9e7; color: var(--falta); }
+.modal-confirmar.peligro .confirmar-icono::before { content: "!"; }
+.modal-confirmar .confirmar-mensaje { font-size: 14.5px; line-height: 1.55; margin: 6px 0 0; }
 .modal-cabecera { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--linea); }
 .modal-cabecera h2 { font-size: 17px; }
 .modal-cerrar { font: inherit; font-size: 20px; line-height: 1; background: none; border: 0; cursor: pointer; color: var(--tinta-suave); }

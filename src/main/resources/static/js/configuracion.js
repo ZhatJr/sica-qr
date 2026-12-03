@@ -122,7 +122,8 @@ async function guardarConfiguracion(evento) {
 }
 
 async function quitarNivel(nivel) {
-  if (!confirm(`${NIVELES[nivel]} volverá a usar el horario general. ¿Continuar?`)) return;
+  if (!(await confirmar(`${NIVELES[nivel]} volverá a usar el horario general.`,
+    { titulo: 'Usar el horario general', aceptar: 'Continuar' }))) return;
   try {
     await api(`/admin/configuracion/${nivel}/quitar`, 'PUT');
     avisar(`${NIVELES[nivel]} usa ahora el horario general`, 'ok');
@@ -220,7 +221,8 @@ async function cerrarDia(evento) {
     form.querySelector('.mensaje-error').textContent = 'Indique la fecha';
     return;
   }
-  if (!confirm(`Se registrará la inasistencia de los estudiantes sin ingreso el ${fmtFechaLarga(fecha)}. ¿Continuar?`)) return;
+  if (!(await confirmar(`Se registrará la inasistencia de todos los estudiantes sin ingreso el ${fmtFechaLarga(fecha)}.`,
+    { titulo: 'Cierre manual del día', aceptar: 'Generar inasistencias', peligro: true }))) return;
   try {
     const r = await api('/asistencias/cierre?fecha=' + fecha, 'POST');
     avisar(r.inasistenciasCreadas ? `${r.inasistenciasCreadas} inasistencias registradas` : 'No faltaba ninguna inasistencia por registrar', 'ok');

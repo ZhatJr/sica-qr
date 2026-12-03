@@ -159,7 +159,8 @@ async function quitarMatricula(evento) {
   const boton = evento.target.closest('button[data-quitar]');
   if (!boton) return;
   const e = estudiantes.find(x => x.idEstudiante === Number(boton.dataset.quitar));
-  if (!confirm(`¿Quitar a ${e.estudiante} del año ${planificado.anio}?`)) return;
+  if (!(await confirmar(`${e.estudiante} ya no quedará matriculado en el año ${planificado.anio}. Luego puede volver a matricularlo.`,
+    { titulo: `Quitar del año ${planificado.anio}`, aceptar: 'Quitar', peligro: true }))) return;
   try {
     await api(`/admin/periodos/${planificado.idPeriodo}/promocion/${e.idEstudiante}/quitar`, 'PUT');
     avisar(`${e.estudiante} ya no está matriculado en ${planificado.anio}`, 'ok');
@@ -172,8 +173,8 @@ async function quitarMatricula(evento) {
 
 /* Descarta el año en planificación: sus matrículas, calendario y horario. El año activo no cambia */
 async function cancelarPlanificacion() {
-  if (!confirm(`Se borrará la planificación del año ${planificado.anio}: sus ${planificado.matriculas} matrículas, ` +
-      `su calendario y su horario. El año en curso no cambia. ¿Continuar?`)) return;
+  if (!(await confirmar(`Se borrarán las ${planificado.matriculas} matrículas del ${planificado.anio}, su calendario y su horario. ` +
+      'El año en curso no cambia.', { titulo: `Cancelar la planificación del ${planificado.anio}`, aceptar: 'Cancelar planificación', peligro: true }))) return;
   try {
     await api(`/admin/periodos/${planificado.idPeriodo}/cancelar`, 'PUT');
     avisar(`Se canceló la planificación del año ${planificado.anio}`, 'ok');
@@ -187,7 +188,8 @@ async function cancelarPlanificacion() {
 
 async function activar() {
   const activo = periodos.find(p => p.estado === 'ACTIVO');
-  if (!confirm(`Se cerrará el año ${activo ? activo.anio : ''} y empezará el ${planificado.anio}. Esta operación no se puede deshacer. ¿Continuar?`)) return;
+  if (!(await confirmar(`Se cerrará el año ${activo ? activo.anio : ''} y empezará el ${planificado.anio}. Esta operación no se puede deshacer.`,
+    { titulo: `Activar el año ${planificado.anio}`, aceptar: 'Activar', peligro: true }))) return;
   try {
     await api(`/admin/periodos/${planificado.idPeriodo}/activar`, 'PUT');
     avisar(`El año ${planificado.anio} está activo`, 'ok');

@@ -177,7 +177,8 @@ async function accionDetalle(evento) {
   if (!boton) return;
   const j = justificaciones.find(x => x.idJustificacion === seleccionada);
   if (boton.dataset.accion === 'aprobar') {
-    if (!confirm(`¿Aprobar la justificación de ${j.estudiante} del ${fmtFecha(j.fechaFalta)}?`)) return;
+    if (!(await confirmar(`La ${(TEXTO_ESTADO[j.estadoAsistencia] || '').toLowerCase()} de ${j.estudiante} del ${fmtFecha(j.fechaFalta)} quedará justificada.`,
+      { titulo: 'Aprobar justificación', aceptar: 'Aprobar' }))) return;
     try {
       await api(`/justificaciones/${j.idJustificacion}/revision`, 'PUT', { aprobar: true });
       avisar('Justificación aprobada', 'ok');

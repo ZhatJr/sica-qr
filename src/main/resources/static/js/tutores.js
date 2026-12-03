@@ -100,7 +100,8 @@ async function accionFila(evento) {
   }
   if (!quitar) return;
   const asignacion = asignaciones.find(a => a.idAsignacion === Number(quitar.dataset.quitar));
-  if (!confirm(`¿Quitar a ${asignacion.docente} de ${asignacion.seccion}?`)) return;
+  if (!(await confirmar(`${asignacion.docente} dejará de ver la asistencia de ${asignacion.seccion}.`,
+    { titulo: 'Quitar asignación', aceptar: 'Quitar', peligro: true }))) return;
   try {
     await api(`/admin/asignaciones/${asignacion.idAsignacion}/quitar`, 'PUT');
     avisar('Asignación retirada', 'ok');

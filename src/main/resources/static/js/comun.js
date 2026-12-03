@@ -293,6 +293,40 @@ function cerrarModal(id) {
   document.getElementById(id).close();
 }
 
+/* Confirmación en una ventana del sistema, en lugar del confirm() del navegador.
+   Uso: if (!(await confirmar('¿Quitar?', { titulo: 'Quitar asignación', peligro: true }))) return; */
+function confirmar(mensaje, { titulo = 'Confirmar', aceptar = 'Aceptar', peligro = false } = {}) {
+  let modal = document.getElementById('modal-confirmar');
+  if (!modal) {
+    modal = document.createElement('dialog');
+    modal.className = 'modal modal-confirmar';
+    modal.id = 'modal-confirmar';
+    modal.innerHTML = `<form method="dialog">
+        <div class="modal-cabecera"><h2></h2></div>
+        <div class="modal-cuerpo"><span class="confirmar-icono"></span><p class="confirmar-mensaje"></p></div>
+        <div class="modal-pie">
+          <button value="no" class="boton-secundario">Cancelar</button>
+          <button value="si"></button>
+        </div>
+      </form>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', e => { if (e.target === modal) modal.close(); });
+  }
+  modal.querySelector('h2').textContent = titulo;
+  modal.querySelector('.confirmar-mensaje').textContent = mensaje;
+  modal.classList.toggle('peligro', peligro);
+  const aceptarBoton = modal.querySelector('button[value="si"]');
+  aceptarBoton.textContent = aceptar;
+  aceptarBoton.className = peligro ? 'boton-peligro' : 'boton-principal';
+  modal.returnValue = '';
+  return new Promise(resolver => {
+    // Cancelar, Escape o clic en el fondo cuentan como "no"
+    modal.addEventListener('close', () => resolver(modal.returnValue === 'si'), { once: true });
+    modal.showModal();
+    aceptarBoton.focus();
+  });
+}
+
 /* Cierra el modal con los botones marcados con data-cerrar */
 document.addEventListener('click', e => {
   const boton = e.target.closest('[data-cerrar]');
