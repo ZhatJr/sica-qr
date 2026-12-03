@@ -411,8 +411,8 @@ JOIN niveles n ON n.tipo = c.tipo AND c.cantidad >= n.minimo;
 
 -- =====================================================
 -- 12. NOTIFICACIONES AL APODERADO (RF-09)
---     Una por cada tardanza o inasistencia, dirigida al
---     apoderado principal
+--     Una por cada tardanza o inasistencia, dirigida por
+--     WhatsApp al celular del apoderado principal
 -- =====================================================
 
 INSERT INTO notificacion (
@@ -426,10 +426,15 @@ SELECT ra.id_registro,
                  AND ra.id_registro % 3 = 0 THEN NULL
             ELSE (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'auxiliar') END,
        ra.estado,
-       CASE WHEN a.canal_preferido = 'LLAMADA' THEN 'SMS' ELSE a.canal_preferido END,
-       CASE WHEN a.canal_preferido = 'CORREO' THEN a.correo ELSE a.telefono END,
-       'I.E. 14762: ' || e.nombres || ' registró ' || LOWER(ra.estado)
-           || ' el ' || TO_CHAR(ra.fecha_asistencia, 'DD/MM/YYYY') || '.',
+       'WHATSAPP',
+       a.telefono,
+       CASE WHEN ra.estado = 'TARDANZA'
+            THEN 'I.E. N.° 14762: ' || e.nombres || ' ingresó con tardanza hoy '
+                 || TO_CHAR(ra.fecha_asistencia, 'DD/MM/YYYY') || ' a las '
+                 || TO_CHAR(ra.capturado_en AT TIME ZONE 'America/Lima', 'HH24:MI') || '.'
+            ELSE 'I.E. N.° 14762: ' || e.nombres || ' no registró su ingreso hoy '
+                 || TO_CHAR(ra.fecha_asistencia, 'DD/MM/YYYY')
+                 || '. Si faltó por un motivo justificado, acérquese a la dirección.' END,
        CASE WHEN ra.id_registro % 10 = 0 THEN 'FALLIDA'
             WHEN ra.fecha_asistencia = (SELECT MAX(fecha_asistencia) FROM registro_asistencia)
                  AND ra.id_registro % 3 = 0 THEN 'PENDIENTE'
@@ -459,9 +464,9 @@ SELECT al.id_alerta,
        'ALERTA',
        'WHATSAPP',
        a.telefono,
-       'I.E. 14762: ' || e.nombres || ' acumula ' || al.cantidad_acumulada || ' '
-           || LOWER(al.tipo) || ' en ' || TO_CHAR(al.mes_referencia, 'MM/YYYY')
-           || '. Por favor, acérquese a la institución.',
+       'I.E. N.° 14762: ' || e.nombres || ' acumula ' || al.cantidad_acumulada || ' '
+           || LOWER(al.tipo) || ' sin justificar en el mes. '
+           || 'Por favor, acérquese a la institución para conversar con el tutor.',
        'PENDIENTE',
        al.generada_en
 FROM alerta al

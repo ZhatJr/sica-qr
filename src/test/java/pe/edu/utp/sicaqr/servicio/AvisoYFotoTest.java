@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -25,6 +26,16 @@ class AvisoYFotoTest {
     @DisplayName("Enlace de WhatsApp: un número que ya trae el 51 no se duplica")
     void enlaceConCodigoDePais() {
         assertTrue(ServicioNotificacion.enlaceWhatsApp("+51 951234567", "x").startsWith("https://wa.me/51951234567?"));
+    }
+
+    @Test
+    @DisplayName("Celular del apoderado: solo un celular peruano sirve para WhatsApp")
+    void celularValido() {
+        assertTrue(ServicioNotificacion.celularValido("951 234 567"));
+        assertTrue(ServicioNotificacion.celularValido("+51 951234567"));
+        assertFalse(ServicioNotificacion.celularValido("073 345678"));
+        assertFalse(ServicioNotificacion.celularValido("gruiz@correo.pe"));
+        assertFalse(ServicioNotificacion.celularValido(null));
     }
 
     @Test

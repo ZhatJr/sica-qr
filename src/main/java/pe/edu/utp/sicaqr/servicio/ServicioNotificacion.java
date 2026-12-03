@@ -92,6 +92,15 @@ public class ServicioNotificacion {
         });
     }
 
+    /** Celular peruano de 9 dígitos que empieza en 9, con o sin el código 51 delante. */
+    public static boolean celularValido(String telefono) {
+        String numero = telefono == null ? "" : telefono.replaceAll("\\D", "");
+        if (numero.length() == 11 && numero.startsWith("51")) {
+            numero = numero.substring(2);
+        }
+        return numero.length() == 9 && numero.startsWith("9");
+    }
+
     /**
      * Enlace que abre WhatsApp con el mensaje listo para enviar.
      * El número se completa con el código de Perú (51) si tiene 9 dígitos.

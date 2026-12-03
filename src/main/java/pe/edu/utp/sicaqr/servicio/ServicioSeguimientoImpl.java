@@ -388,6 +388,8 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
 
         aviso.setNumeroIntentos(aviso.getNumeroIntentos() + 1);
         aviso.setUsuarioEnvio(usuarioRepositorio.getReferenceById(usuario.idUsuario()));
+        aviso.setCanal("WHATSAPP");
+        aviso.setDestino(celularDelAviso(aviso));
         if (p.enviado()) {
             aviso.setEstado(ServicioNotificacion.ENVIADA);
             aviso.setEnviadaEn(LocalDateTime.now());
@@ -447,15 +449,20 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
         Estudiante estudiante = n.getRegistro() != null
                 ? n.getRegistro().getMatricula().getEstudiante()
                 : n.getAlerta().getMatricula().getEstudiante();
-        String enlace = "WHATSAPP".equals(n.getCanal())
-                ? ServicioNotificacion.enlaceWhatsApp(n.getDestino(), n.getMensaje())
+        // Un aviso por enviar usa el celular actual del apoderado: si se corrige en
+        // Estudiantes, el reintento ya sale al número nuevo. Los demás muestran a dónde se enviaron.
+        boolean porEnviar = ServicioNotificacion.PENDIENTE.equals(n.getEstado())
+                || ServicioNotificacion.FALLIDA.equals(n.getEstado());
+        String destino = porEnviar ? celularDelAviso(n) : n.getDestino();
+        String enlace = porEnviar && ServicioNotificacion.celularValido(destino)
+                ? ServicioNotificacion.enlaceWhatsApp(destino, n.getMensaje())
                 : null;
         return new NotificacionDto(
                 n.getIdNotificacion(),
                 n.getApoderado().getNombres() + " " + n.getApoderado().getApellidos(),
                 Formato.nombre(estudiante),
                 n.getCanal(),
-                n.getDestino(),
+                destino,
                 n.getMensaje(),
                 n.getEstado(),
                 n.getNumeroIntentos(),
@@ -465,5 +472,10 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
                 enlace,
                 Formato.nombre(n.getUsuarioEnvio()),
                 n.getEnviadaEn());
+    }
+
+    /** Los avisos salen solo por WhatsApp, así que van al celular del apoderado. */
+    private static String celularDelAviso(Notificacion n) {
+        return StringUtils.defaultIfBlank(n.getApoderado().getTelefono(), n.getDestino());
     }
 }

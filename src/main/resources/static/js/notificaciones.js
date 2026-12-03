@@ -47,28 +47,49 @@ async function cargar() {
   mostrarTabla();
 }
 
-/* Primero los más antiguos: los pendientes y luego los que fallaron */
+/* Primero los de hoy; los de días anteriores van aparte, porque un aviso viejo
+   puede que ya no tenga sentido. En cada grupo, los pendientes del más antiguo al más
+   reciente y luego los que fallaron (borde rojo). */
 function mostrarCola() {
-  const cola = notificaciones.filter(n => n.estado === 'PENDIENTE' || n.estado === 'FALLIDA')
-    .sort((a, b) => (a.estado === b.estado ? a.creadaEn.localeCompare(b.creadaEn) : a.estado === 'PENDIENTE' ? -1 : 1));
+  const hoy = hoyIso();
+  const orden = (a, b) => (a.estado === b.estado ? a.creadaEn.localeCompare(b.creadaEn) : a.estado === 'PENDIENTE' ? -1 : 1);
+  const cola = notificaciones.filter(n => n.estado === 'PENDIENTE' || n.estado === 'FALLIDA');
+  const deHoy = cola.filter(n => n.creadaEn.startsWith(hoy)).sort(orden);
+  const anteriores = cola.filter(n => !n.creadaEn.startsWith(hoy)).sort(orden);
 
-  document.getElementById('cola').innerHTML = cola.length ? cola.map(n => `
+  const grupo = (titulo, lista, nota) => `
+    <li class="cola-grupo"><strong>${titulo}</strong> · ${lista.length ? `${lista.length} por enviar` : 'al día'}
+      ${nota ? `<span>${nota}</span>` : ''}</li>${lista.map(tarjetaAviso).join('')}`;
+
+  document.getElementById('cola').innerHTML = !cola.length
+    ? '<li class="vacio">No hay avisos por enviar.</li>'
+    : grupo('De hoy', deHoy) + (anteriores.length
+      ? grupo('De días anteriores', anteriores, 'Revise si todavía vale la pena enviarlos; si ya se avisó de otra forma, márquelos como enviados.')
+      : '');
+}
+
+function tarjetaAviso(n) {
+  const fallo = n.estado === 'FALLIDA';
+  const motivoFallo = `${n.intentos > 1 ? `${n.intentos} intentos` : 'No se pudo'}: ${n.detalleError || 'sin detalle'}`;
+  return `
     <li class="aviso ${n.estado}" data-id="${n.idNotificacion}">
       <div class="aviso-cabecera">
         <div><strong>${esc(n.estudiante)}</strong>
           <span class="marca ${n.tipo === 'ALERTA' ? 'marca-alerta' : ''}">${NOMBRE_TIPO[n.tipo] || esc(n.tipo)}</span>
-          ${n.estado === 'FALLIDA' ? `<span class="marca marca-alerta">falló: ${esc(n.detalleError || '')}</span>` : ''}</div>
+          ${fallo ? `<span class="marca marca-alerta">${esc(motivoFallo)}</span>` : ''}</div>
         <small class="canal">${fmtFechaHora(n.creadaEn)}</small>
       </div>
-      <p class="canal">Para ${esc(n.apoderado)} · ${esc(n.destino)}</p>
+      <p class="canal">Para ${esc(n.apoderado)} · ${esc(n.destino || 'sin celular registrado')}</p>
       <p class="mensaje-previo">${esc(n.mensaje)}</p>
       <div class="acciones-fila">
-        ${n.enlace ? `<a class="boton-whatsapp" href="${esc(n.enlace)}" target="_blank" rel="noopener" data-accion="abrir">
-          ${icono('mensaje')} Abrir WhatsApp</a>` : '<span class="marca marca-alerta">sin número válido</span>'}
+        ${n.enlace
+          ? `<a class="boton-whatsapp" href="${esc(n.enlace)}" target="_blank" rel="noopener" data-accion="abrir">
+              ${icono('mensaje')} ${fallo ? 'Volver a intentar' : 'Abrir WhatsApp'}</a>`
+          : '<span class="marca marca-alerta">Celular no válido: se corrige en Estudiantes</span>'}
         <button class="boton-secundario boton-chico" data-accion="enviado">Se envió</button>
         <button class="boton-peligro boton-chico" data-accion="fallo">No se pudo</button>
       </div>
-    </li>`).join('') : '<li class="vacio">No hay avisos por enviar.</li>';
+    </li>`;
 }
 
 async function accionAviso(evento) {

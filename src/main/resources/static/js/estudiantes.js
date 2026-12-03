@@ -21,6 +21,10 @@ async function iniciar() {
   document.getElementById('form-estudiante').addEventListener('submit', guardar);
   document.getElementById('form-retiro').addEventListener('submit', retirar);
   document.getElementById('form-foto').addEventListener('submit', subirFoto);
+  document.getElementById('foto-elegir').addEventListener('click', () => document.querySelector('#form-foto [name=foto]').click());
+  document.querySelector('#form-foto [name=foto]').addEventListener('change', elegirFoto);
+  document.getElementById('foto-imagen').addEventListener('error', () => mostrarFoto(null, 'No se pudo cargar la foto', 'Elegir foto'));
+  document.getElementById('modal-foto').addEventListener('close', liberarVistaPrevia);
   document.getElementById('buscar').addEventListener('input', pintar);
   document.getElementById('filtro-seccion').addEventListener('change', pintar);
   document.getElementById('filas').addEventListener('click', accionFila);
@@ -123,9 +127,7 @@ function accionFila(evento) {
     document.getElementById('retiro-nombre').textContent = `${seleccionado.apellidos}, ${seleccionado.nombres} · ${seleccionado.seccion}`;
     abrirModal('modal-retiro');
   } else if (boton.dataset.accion === 'foto') {
-    document.getElementById('form-foto').reset();
-    document.getElementById('foto-nombre').textContent = `${seleccionado.apellidos}, ${seleccionado.nombres}`;
-    abrirModal('modal-foto');
+    abrirFoto();
   }
 }
 
@@ -142,6 +144,66 @@ async function retirar(evento) {
   }
 }
 
+/* ---------- Foto: muestra la actual y permite cambiarla ---------- */
+const MAXIMO_FOTO = 2 * 1024 * 1024;
+let vistaPrevia = null;
+
+function abrirFoto() {
+  const form = document.getElementById('form-foto');
+  form.reset();
+  form.querySelector('.mensaje-error').textContent = '';
+  document.getElementById('foto-nombre').textContent = `${seleccionado.apellidos}, ${seleccionado.nombres}`;
+  document.getElementById('foto-iniciales').textContent =
+    (seleccionado.nombres.charAt(0) + seleccionado.apellidos.charAt(0)).toUpperCase();
+  if (seleccionado.tieneFoto) {
+    mostrarFoto(`/api/estudiantes/${seleccionado.idEstudiante}/foto?v=${Date.now()}`,
+      'Foto actual', 'Cambiar foto');
+  } else {
+    mostrarFoto(null, 'Todavía no tiene foto', 'Elegir foto');
+  }
+  document.getElementById('foto-guardar').hidden = true;
+  document.getElementById('foto-cerrar').textContent = 'Cerrar';
+  abrirModal('modal-foto');
+}
+
+function mostrarFoto(origen, estado, textoBoton) {
+  const imagen = document.getElementById('foto-imagen');
+  imagen.hidden = !origen;
+  if (origen) imagen.src = origen; else imagen.removeAttribute('src');
+  document.getElementById('foto-estado').textContent = estado;
+  document.getElementById('foto-elegir').textContent = textoBoton;
+}
+
+function elegirFoto() {
+  const form = document.getElementById('form-foto');
+  const archivo = form.foto.files[0];
+  const error = form.querySelector('.mensaje-error');
+  error.textContent = '';
+  if (!archivo) return;
+  if (!['image/jpeg', 'image/png'].includes(archivo.type)) {
+    error.textContent = 'La foto debe ser JPG o PNG';
+    form.foto.value = '';
+    return;
+  }
+  if (archivo.size > MAXIMO_FOTO) {
+    error.textContent = 'La foto pesa más de 2 MB; elija una más liviana';
+    form.foto.value = '';
+    return;
+  }
+  liberarVistaPrevia();
+  vistaPrevia = URL.createObjectURL(archivo);
+  mostrarFoto(vistaPrevia, 'Vista previa: todavía no se guarda', 'Elegir otra');
+  const guardar = document.getElementById('foto-guardar');
+  guardar.hidden = false;
+  guardar.textContent = seleccionado.tieneFoto ? 'Reemplazar foto' : 'Guardar foto';
+  document.getElementById('foto-cerrar').textContent = 'Cancelar';
+}
+
+function liberarVistaPrevia() {
+  if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
+  vistaPrevia = null;
+}
+
 async function subirFoto(evento) {
   evento.preventDefault();
   const form = evento.target;
@@ -155,7 +217,7 @@ async function subirFoto(evento) {
   try {
     await api(`/admin/estudiantes/${seleccionado.idEstudiante}/foto`, 'POST', datos);
     cerrarModal('modal-foto');
-    avisar('Foto guardada', 'ok');
+    avisar(seleccionado.tieneFoto ? 'Foto reemplazada' : 'Foto guardada', 'ok');
     await cargar();
   } catch (e) {
     form.querySelector('.mensaje-error').textContent = e.message;

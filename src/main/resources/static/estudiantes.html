@@ -96,12 +96,22 @@
       <form id="form-foto" novalidate>
         <div class="modal-cabecera"><h2>Foto del estudiante</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
         <div class="modal-cuerpo">
-          <p id="foto-nombre"></p>
+          <div class="foto-editor">
+            <div class="foto-vista" id="foto-vista">
+              <span id="foto-iniciales"></span>
+              <img id="foto-imagen" alt="" hidden>
+            </div>
+            <div class="foto-datos">
+              <p class="foto-titulo" id="foto-nombre"></p>
+              <p class="canal" id="foto-estado"></p>
+              <button type="button" class="boton-secundario boton-chico" id="foto-elegir">Elegir foto</button>
+              <input type="file" name="foto" accept="image/jpeg,image/png" hidden>
+            </div>
+          </div>
           <p class="leyenda">Se muestra al auxiliar al escanear el QR para confirmar la identidad. JPG o PNG, máximo 2 MB.</p>
-          <input type="file" name="foto" accept="image/jpeg,image/png" required>
           <p class="mensaje-error"></p>
         </div>
-        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Subir foto</button></div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar id="foto-cerrar">Cerrar</button><button class="boton-principal" type="submit" id="foto-guardar" hidden>Guardar foto</button></div>
       </form>
     </dialog>
   </main>

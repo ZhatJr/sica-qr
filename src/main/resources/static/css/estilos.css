@@ -855,6 +855,21 @@ dialog.modal-confirmar { width: min(440px, calc(100vw - 32px)); }
 .aviso-cabecera { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .aviso-cabecera .marca { margin-left: 6px; }
 .boton-whatsapp .icono { width: 16px; height: 16px; }
+/* ---------- Foto del estudiante (modal) ---------- */
+.foto-editor { display: flex; gap: 18px; align-items: center; margin-bottom: 14px; }
+.foto-vista {
+  position: relative; width: 112px; height: 136px; flex-shrink: 0; border-radius: 12px; overflow: hidden;
+  background: var(--marca-clara); color: var(--marca-oscura); border: 1px solid var(--linea);
+  display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 600;
+}
+.foto-vista img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.foto-datos { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.foto-titulo { font-weight: 600; font-size: 15px; }
+.cola-grupo { font-size: 13px; color: var(--tinta-suave); padding: 2px 2px 0; }
+.cola-grupo:not(:first-child) { margin-top: 12px; padding-top: 14px; border-top: 1px dashed var(--linea); }
+.cola-grupo strong { color: var(--tinta); }
+.cola-grupo span { display: block; font-size: 12.5px; margin-top: 2px; }
+.muestra-fallida { border-left: 4px solid var(--falta); padding-left: 5px; font-weight: 600; }
 
 /* ---------- Carné impreso con foto ---------- */
 @media print {
