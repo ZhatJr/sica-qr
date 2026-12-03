@@ -41,6 +41,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -390,7 +391,7 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
         aviso.setNumeroIntentos(aviso.getNumeroIntentos() + 1);
         aviso.setUsuarioEnvio(usuarioRepositorio.getReferenceById(usuario.idUsuario()));
         aviso.setCanal("WHATSAPP");
-        aviso.setDestino(celularDelAviso(aviso));
+        aviso.setDestino(servicioNotificacion.celularParaEnviar(aviso));
         if (p.enviado()) {
             aviso.setEstado(ServicioNotificacion.ENVIADA);
             aviso.setEnviadaEn(LocalDateTime.now());
@@ -405,6 +406,30 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
         auditoria.registrar(usuario.idUsuario(), "UPDATE", "notificacion", idNotificacion,
                 Map.of("estado", aviso.getEstado(), "canal", aviso.getCanal()), ip);
         return aDto(aviso);
+    }
+
+    @Override
+    @Transactional
+    public int descartarAvisos(LocalDate desde, LocalDate hasta, UsuarioSesion usuario, String ip) {
+        if (hasta == null || hasta.isAfter(LocalDate.now())) {
+            throw new ReglaNegocioException("Indique hasta qué fecha descartar; no puede ser una fecha futura");
+        }
+        LocalDate inicio = desde != null ? desde : LocalDate.of(2000, 1, 1);
+        if (inicio.isAfter(hasta)) {
+            throw new ReglaNegocioException("La fecha inicial es posterior a la final");
+        }
+        List<Notificacion> avisos = notificacionRepositorio.findByEstadoInAndCreadaEnBetween(
+                List.of(ServicioNotificacion.PENDIENTE, ServicioNotificacion.FALLIDA),
+                inicio.atStartOfDay(), hasta.atTime(LocalTime.MAX));
+        avisos.forEach(aviso -> {
+            aviso.setEstado(ServicioNotificacion.ANULADA);
+            aviso.setDetalleError("Descartado desde la cola de avisos");
+        });
+        notificacionRepositorio.saveAll(avisos);
+        auditoria.registrar(usuario.idUsuario(), "UPDATE", "notificacion", null,
+                Map.of("accion", "descartar avisos", "desde", Formato.fecha(inicio),
+                        "hasta", Formato.fecha(hasta), "cantidad", avisos.size()), ip);
+        return avisos.size();
     }
 
     @Override
@@ -455,11 +480,10 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
         Estudiante estudiante = n.getRegistro() != null
                 ? n.getRegistro().getMatricula().getEstudiante()
                 : n.getAlerta().getMatricula().getEstudiante();
-        // Un aviso por enviar usa el celular actual del apoderado: si se corrige en
-        // Estudiantes, el reintento ya sale al número nuevo. Los demás muestran a dónde se enviaron.
+        // Un aviso por enviar muestra el celular al que saldrá; los demás, a dónde se enviaron
         boolean porEnviar = ServicioNotificacion.PENDIENTE.equals(n.getEstado())
                 || ServicioNotificacion.FALLIDA.equals(n.getEstado());
-        String destino = porEnviar ? celularDelAviso(n) : n.getDestino();
+        String destino = porEnviar ? servicioNotificacion.celularParaEnviar(n) : n.getDestino();
         String enlace = porEnviar && ServicioNotificacion.celularValido(destino)
                 ? ServicioNotificacion.enlaceWhatsApp(destino, n.getMensaje())
                 : null;
@@ -478,10 +502,5 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
                 enlace,
                 Formato.nombre(n.getUsuarioEnvio()),
                 n.getEnviadaEn());
-    }
-
-    /** Los avisos salen solo por WhatsApp, así que van al celular del apoderado. */
-    private static String celularDelAviso(Notificacion n) {
-        return StringUtils.defaultIfBlank(n.getApoderado().getTelefono(), n.getDestino());
     }
 }

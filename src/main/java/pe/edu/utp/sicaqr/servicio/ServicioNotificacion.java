@@ -61,13 +61,31 @@ public class ServicioNotificacion {
         }
         Estudiante estudiante = registro.getMatricula().getEstudiante();
         destinatario(estudiante).ifPresent(apoderado -> {
-            String mensaje = INSTITUCION + ": " + estudiante.getNombres() + " ingresó a la institución hoy "
-                    + Formato.fecha(registro.getFechaAsistencia()) + " a las "
+            String mensaje = INSTITUCION + ": " + estudiante.getNombres() + " ingresó a la institución "
+                    + cuando(registro.getFechaAsistencia()) + " a las "
                     + Formato.hora(registro.getCapturadoEn()) + ".";
             Notificacion aviso = nuevoAviso(apoderado, ClasificadorAsistencia.PUNTUAL, mensaje);
             aviso.setRegistro(registro);
             notificacionRepositorio.save(aviso);
         });
+    }
+
+    /** «hoy 03/12/2026» o, si el aviso es de otro día (cierre manual), «el 01/12/2026». */
+    static String cuando(LocalDate fecha) {
+        return (LocalDate.now().equals(fecha) ? "hoy " : "el ") + Formato.fecha(fecha);
+    }
+
+    /**
+     * Celular al que se envía el aviso: el actual del apoderado (si se corrigió en Estudiantes,
+     * el reintento ya sale al número nuevo) o, en una demostración, el celular de prueba,
+     * también cuando se envía a mano. Así ningún aviso de prueba llega a otro número.
+     */
+    public String celularParaEnviar(Notificacion aviso) {
+        if (whatsApp.modoDemostracion()) {
+            return whatsApp.numeroDemo();
+        }
+        String telefono = aviso.getApoderado().getTelefono();
+        return telefono == null || telefono.isBlank() ? aviso.getDestino() : telefono;
     }
 
     /** Cómo salen los avisos: automático o manual, y si es una demostración. */
@@ -88,19 +106,19 @@ public class ServicioNotificacion {
         destinatario(estudiante).ifPresent(apoderado -> {
             String mensaje;
             if (ClasificadorAsistencia.TARDANZA.equals(estado)) {
-                mensaje = INSTITUCION + ": " + estudiante.getNombres() + " ingresó con tardanza hoy "
-                        + Formato.fecha(registro.getFechaAsistencia()) + " a las "
+                mensaje = INSTITUCION + ": " + estudiante.getNombres() + " ingresó con tardanza "
+                        + cuando(registro.getFechaAsistencia()) + " a las "
                         + Formato.hora(registro.getCapturadoEn()) + ".";
             } else if (registro.getIngresoTardioEn() != null) {
                 // Vino, pero después de la hora de corte
-                mensaje = INSTITUCION + ": " + estudiante.getNombres() + " ingresó hoy "
-                        + Formato.fecha(registro.getFechaAsistencia()) + " a las "
+                mensaje = INSTITUCION + ": " + estudiante.getNombres() + " ingresó "
+                        + cuando(registro.getFechaAsistencia()) + " a las "
                         + Formato.hora(registro.getIngresoTardioEn())
                         + ", después de la hora de corte, por lo que queda como inasistencia. "
                         + "Si hubo un motivo justificado, acérquese a la dirección.";
             } else {
-                mensaje = INSTITUCION + ": " + estudiante.getNombres() + " no registró su ingreso hoy "
-                        + Formato.fecha(registro.getFechaAsistencia())
+                mensaje = INSTITUCION + ": " + estudiante.getNombres() + " no registró su ingreso "
+                        + cuando(registro.getFechaAsistencia())
                         + ". Si faltó por un motivo justificado, acérquese a la dirección.";
             }
 

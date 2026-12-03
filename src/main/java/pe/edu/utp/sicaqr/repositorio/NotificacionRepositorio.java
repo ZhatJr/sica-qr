@@ -25,6 +25,9 @@ public interface NotificacionRepositorio extends JpaRepository<Notificacion, Lon
     /** Avisos en un estado creados desde una hora (envío automático de los avisos del día). */
     List<Notificacion> findByEstadoAndCreadaEnGreaterThanEqualOrderByCreadaEnAsc(String estado, LocalDateTime desde);
 
+    /** Avisos en alguno de los estados, creados entre dos momentos (descartar desde la cola). */
+    List<Notificacion> findByEstadoInAndCreadaEnBetween(List<String> estados, LocalDateTime desde, LocalDateTime hasta);
+
     long countByEstado(String estado);
 
     /** Avisos de un registro de asistencia. */

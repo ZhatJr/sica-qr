@@ -8,6 +8,7 @@ import pe.edu.utp.sicaqr.modelo.Notificacion;
 import pe.edu.utp.sicaqr.modelo.RegistroAsistencia;
 import pe.edu.utp.sicaqr.repositorio.NotificacionRepositorio;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -16,7 +17,7 @@ import java.util.List;
  * Toma los avisos pendientes de hoy, los envía y deja el resultado en la bitácora:
  * ENVIADA si Meta lo aceptó, FALLIDA con el motivo si lo rechazó (el auxiliar puede
  * reintentarlo a mano). Si no hay conexión, el aviso sigue pendiente y se reintenta solo.
- * Los avisos de días anteriores no salen solos: se revisan en la cola manual.
+ * Los avisos de días anteriores, o de faltas de otros días, no salen solos: se revisan en la cola.
  */
 @Service
 public class ServicioEnvioAutomatico {
@@ -55,7 +56,7 @@ public class ServicioEnvioAutomatico {
                 .findByEstadoAndCreadaEnGreaterThanEqualOrderByCreadaEnAsc(
                         ServicioNotificacion.PENDIENTE, ahora.toLocalDate().atStartOfDay())
                 .stream()
-                .filter(this::seEnviaSolo)
+                .filter(aviso -> esDeHoy(aviso, ahora.toLocalDate()) && seEnviaSolo(aviso))
                 .limit(MAXIMO_POR_VUELTA)
                 .toList();
 
@@ -89,6 +90,15 @@ public class ServicioEnvioAutomatico {
             notificacionRepositorio.save(aviso);
         }
         return enviados;
+    }
+
+    /**
+     * Solo sale solo el aviso de la asistencia de hoy: si se generan faltas de días pasados
+     * con el cierre manual, sus avisos quedan en la cola para revisarlos. Las alertas no
+     * tienen fecha de asistencia y salen el día en que se generan.
+     */
+    private static boolean esDeHoy(Notificacion aviso, LocalDate hoy) {
+        return aviso.getRegistro() == null || hoy.equals(aviso.getRegistro().getFechaAsistencia());
     }
 
     /**

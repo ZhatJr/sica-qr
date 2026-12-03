@@ -12,6 +12,7 @@ import pe.edu.utp.sicaqr.dto.RevisionPeticion;
 import pe.edu.utp.sicaqr.dto.SeguimientoPeticion;
 import pe.edu.utp.sicaqr.dto.UsuarioSesion;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -52,6 +53,9 @@ public interface ServicioSeguimiento {
 
     /** Marca el aviso como enviado o fallido después de enviarlo por WhatsApp (RF-06). */
     NotificacionDto registrarEnvio(Long idNotificacion, EnvioPeticion peticion, UsuarioSesion usuario, String ip);
+
+    /** Descarta (anula) los avisos pendientes y fallidos creados entre dos fechas; devuelve cuántos. */
+    int descartarAvisos(LocalDate desde, LocalDate hasta, UsuarioSesion usuario, String ip);
 
     /** Modo de envío de los avisos: automático por la Cloud API de Meta o manual. */
     EstadoEnvioDto estadoEnvio();

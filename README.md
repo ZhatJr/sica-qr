@@ -180,6 +180,7 @@ El servicio no escribe SQL: le pide los datos a la interfaz y Spring genera la c
 | PUT | `/api/alertas/{id}/seguimiento` | Docente, Dirección | RF-09 |
 | GET | `/api/notificaciones` | Administrador, Auxiliar | RF-06 |
 | GET | `/api/notificaciones/envio` | Administrador, Auxiliar | RF-09 |
+| PUT | `/api/notificaciones/descartar` | Administrador, Auxiliar | RF-09 |
 | PUT | `/api/notificaciones/{id}/envio` | Administrador, Auxiliar | RF-06 |
 | GET · POST · PUT | `/api/admin/usuarios` · `/estudiantes` · `/asignaciones` · `/configuracion` · `/calendario` · `/periodos` | Administrador | — |
 | GET | `/api/admin/auditoria` | Administrador, Dirección | RF-12 |
@@ -243,7 +244,9 @@ salgan solos se usa la **Cloud API de WhatsApp** de Meta, que es gratis con su n
 
 En la demostración solo salen solos los avisos de los ingresos que se registran (QR o DNI);
 las inasistencias del cierre diario y las alertas quedan en la cola, para no llenar el celular
-de prueba. Para usarlo de verdad hace falta un número propio del colegio y una plantilla aprobada
+de prueba, y hasta el botón «Abrir WhatsApp» de la cola apunta al celular de prueba. En cualquier
+modo, solo sale solo el aviso de la asistencia del día: las faltas de días pasados generadas con
+el cierre manual quedan en la cola, donde se pueden enviar a mano o descartar. Para usarlo de verdad hace falta un número propio del colegio y una plantilla aprobada
 por Meta (`sicaqr.whatsapp.plantilla=aviso_asistencia`, categoría *Utilidad*, idioma español),
 con este texto: «Aviso de asistencia de la I.E. N.° 14762 Luciano Castillo Colonna: {{1}}
 Mensaje enviado automáticamente por SICA-QR.»

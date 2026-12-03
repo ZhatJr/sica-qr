@@ -865,7 +865,8 @@ dialog.modal-confirmar { width: min(440px, calc(100vw - 32px)); }
 .foto-vista img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .foto-datos { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
 .foto-titulo { font-weight: 600; font-size: 15px; }
-.cola-grupo { font-size: 13px; color: var(--tinta-suave); padding: 2px 2px 0; }
+.cola-grupo { font-size: 13px; color: var(--tinta-suave); padding: 2px 2px 0; display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.cola-grupo .boton-chico { flex-shrink: 0; }
 .cola-grupo:not(:first-child) { margin-top: 12px; padding-top: 14px; border-top: 1px dashed var(--linea); }
 .cola-grupo strong { color: var(--tinta); }
 .cola-grupo span { display: block; font-size: 12.5px; margin-top: 2px; }

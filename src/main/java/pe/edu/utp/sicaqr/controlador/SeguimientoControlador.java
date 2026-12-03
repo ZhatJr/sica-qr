@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import pe.edu.utp.sicaqr.dto.AlertaDto;
 import pe.edu.utp.sicaqr.dto.DocumentoAdjunto;
 import pe.edu.utp.sicaqr.dto.EnvioPeticion;
+import pe.edu.utp.sicaqr.dto.DescartePeticion;
 import pe.edu.utp.sicaqr.dto.EstadoEnvioDto;
 import pe.edu.utp.sicaqr.dto.JustificacionDto;
 import pe.edu.utp.sicaqr.dto.JustificacionPeticion;
@@ -24,6 +25,7 @@ import pe.edu.utp.sicaqr.servicio.ServicioSeguimiento;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /** API de justificaciones (V07), alertas (V08) y avisos al apoderado (V06). */
 @RestController
@@ -112,6 +114,14 @@ public class SeguimientoControlador {
     @GetMapping("/notificaciones/envio")
     public EstadoEnvioDto estadoEnvio() {
         return servicioSeguimiento.estadoEnvio();
+    }
+
+    /** PUT /api/notificaciones/descartar  { "desde": "2026-12-03", "hasta": "2026-12-03" }  (V06) */
+    @PutMapping("/notificaciones/descartar")
+    public Map<String, Integer> descartarAvisos(@RequestBody DescartePeticion peticion, HttpServletRequest request) {
+        int descartados = servicioSeguimiento.descartarAvisos(peticion.desde(), peticion.hasta(),
+                ControlAcceso.usuarioActual(), request.getRemoteAddr());
+        return Map.of("descartados", descartados);
     }
 
     /** PUT /api/notificaciones/8/envio  { "enviado": true }   (RF-06) */

@@ -3,6 +3,7 @@
    Cada aviso trae un enlace wa.me con el mensaje escrito; se envía desde el
    celular del colegio y luego se marca el resultado.
    API: GET /api/notificaciones · PUT /api/notificaciones/{id}/envio
+        PUT /api/notificaciones/descartar
    =========================================================== */
 
 let notificaciones = [];
@@ -91,14 +92,19 @@ function mostrarCola() {
   const deHoy = cola.filter(n => n.creadaEn.startsWith(hoy)).sort(orden);
   const anteriores = cola.filter(n => !n.creadaEn.startsWith(hoy)).sort(orden);
 
-  const grupo = (titulo, lista, nota) => `
-    <li class="cola-grupo"><strong>${titulo}</strong> · ${lista.length ? `${lista.length} por enviar` : 'al día'}
-      ${nota ? `<span>${nota}</span>` : ''}</li>${lista.map(tarjetaAviso).join('')}`;
+  const grupo = (titulo, lista, nota, descartar) => `
+    <li class="cola-grupo">
+      <div><strong>${titulo}</strong> · ${lista.length ? `${lista.length} por enviar` : 'al día'}
+        ${nota ? `<span>${nota}</span>` : ''}</div>
+      ${lista.length ? `<button class="boton-secundario boton-chico" data-descartar="${descartar}">Descartar estos</button>` : ''}
+    </li>${lista.map(tarjetaAviso).join('')}`;
 
   document.getElementById('cola').innerHTML = !cola.length
     ? '<li class="vacio">No hay avisos por enviar.</li>'
-    : grupo('De hoy', deHoy) + (anteriores.length
-      ? grupo('De días anteriores', anteriores, 'Revise si todavía vale la pena enviarlos; si ya se avisó de otra forma, márquelos como enviados.')
+    : grupo('De hoy', deHoy, '', 'hoy') + (anteriores.length
+      ? grupo('De días anteriores', anteriores,
+        'Revise si todavía vale la pena enviarlos; si ya se avisó de otra forma, márquelos como enviados o descártelos.',
+        'anteriores')
       : '');
 }
 
@@ -126,7 +132,34 @@ function tarjetaAviso(n) {
     </li>`;
 }
 
+/* Descarta (anula) de una vez los avisos de un grupo que no se van a enviar */
+async function descartarGrupo(boton) {
+  const hoy = hoyIso();
+  const ayer = new Date();
+  ayer.setDate(ayer.getDate() - 1);
+  const deHoy = boton.dataset.descartar === 'hoy';
+  const cantidad = notificaciones.filter(n => (n.estado === 'PENDIENTE' || n.estado === 'FALLIDA')
+    && n.creadaEn.startsWith(hoy) === deHoy).length;
+  const ok = await confirmar(`Se descartarán ${cantidad} avisos ${deHoy ? 'de hoy' : 'de días anteriores'} que aún no se envían. `
+    + 'No se enviarán ni podrán reenviarse; en «Todos los avisos» quedarán como anulados.',
+  { titulo: 'Descartar avisos', aceptar: 'Descartar', peligro: true });
+  if (!ok) return;
+  try {
+    const respuesta = await api('/notificaciones/descartar', 'PUT',
+      deHoy ? { desde: hoy, hasta: hoy } : { hasta: fechaLocalIso(ayer) });
+    avisar(`${respuesta.descartados} avisos descartados`, 'ok');
+    await cargar();
+  } catch (e) {
+    avisar(e.message, 'error');
+  }
+}
+
 async function accionAviso(evento) {
+  const descartar = evento.target.closest('[data-descartar]');
+  if (descartar) {
+    await descartarGrupo(descartar);
+    return;
+  }
   const elemento = evento.target.closest('[data-accion]');
   if (!elemento) return;
   const tarjeta = elemento.closest('.aviso');

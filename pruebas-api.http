@@ -326,6 +326,12 @@ Content-Type: application/json
 ### 6.1b Modo de envío: automático (Cloud API de Meta) o manual
 GET {{api}}/notificaciones/envio
 
+### 6.1c Descartar los avisos de días anteriores que ya no se enviarán
+PUT {{api}}/notificaciones/descartar
+Content-Type: application/json
+
+{ "hasta": "2026-11-30" }
+
 ### 6.2 Avisos por enviar: cada uno trae el enlace wa.me con el mensaje escrito
 # @name pendientes
 GET {{api}}/notificaciones?estado=PENDIENTE

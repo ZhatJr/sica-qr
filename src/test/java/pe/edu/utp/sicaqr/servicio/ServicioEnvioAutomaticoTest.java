@@ -61,15 +61,19 @@ class ServicioEnvioAutomaticoTest {
     }
 
     @Test
-    @DisplayName("Envía el aviso de hoy al celular del apoderado y lo marca como enviado")
+    @DisplayName("Envía el aviso de hoy al celular del apoderado; el de una falta de otro día espera en la cola")
     void enviaYMarca() {
         Notificacion aviso = aviso("QR", "951234501");
-        cola(aviso);
+        Notificacion deOtroDia = aviso("AUTOMATICO", "951234502");
+        deOtroDia.getRegistro().setFechaAsistencia(AHORA.toLocalDate().minusDays(2));
+        cola(aviso, deOtroDia);
         when(cliente.enviar(anyString(), anyString())).thenReturn(ClienteWhatsApp.Resultado.ok());
 
         assertEquals(1, servicio("TOKEN", "").enviarPendientes(AHORA));
 
         verify(cliente).enviar("951234501", aviso.getMensaje());
+        verify(cliente, never()).enviar(eq("951234502"), anyString());
+        assertEquals(ServicioNotificacion.PENDIENTE, deOtroDia.getEstado());
         assertEquals(ServicioNotificacion.ENVIADA, aviso.getEstado());
         assertEquals(1, aviso.getNumeroIntentos());
         assertNotNull(aviso.getEnviadaEn());
@@ -133,6 +137,7 @@ class ServicioEnvioAutomaticoTest {
         apoderado.setTelefono(celular);
         RegistroAsistencia registro = new RegistroAsistencia();
         registro.setMetodoRegistro(metodo);
+        registro.setFechaAsistencia(AHORA.toLocalDate());
         Notificacion aviso = new Notificacion();
         aviso.setApoderado(apoderado);
         aviso.setRegistro(registro);

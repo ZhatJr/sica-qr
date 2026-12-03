@@ -89,18 +89,34 @@ public class ServicioAlertas {
         Configuracion configuracion = servicioHorario.configuracionDe(matricula.getPeriodo(),
                 matricula.getSeccion().getGrado().getNivelEducativo());
 
-        for (String nivel : EvaluadorAlertas.nivelesTardanzas(tardanzas, configuracion.getUmbralTardanzas())) {
-            crearSiNoExiste(matricula, "TARDANZAS", nivel, tardanzas, inicioMes);
+        generar(matricula, "TARDANZAS",
+                EvaluadorAlertas.nivelesTardanzas(tardanzas, configuracion.getUmbralTardanzas()),
+                tardanzas, inicioMes);
+        generar(matricula, "INASISTENCIAS",
+                EvaluadorAlertas.nivelesInasistencias(inasistencias, seguidas, configuracion.getUmbralInasistencias()),
+                inasistencias, inicioMes);
+    }
+
+    /**
+     * Crea las alertas nuevas de un tipo. Si en la misma evaluación se alcanzan dos niveles
+     * (p. ej., preventiva y crítica), el apoderado recibe un solo aviso: el del nivel más alto.
+     */
+    private void generar(Matricula matricula, String tipo, List<String> niveles, int cantidad, LocalDate mes) {
+        Alerta paraAvisar = null;
+        for (String nivel : niveles) {   // vienen de menor a mayor nivel
+            Alerta nueva = crearSiNoExiste(matricula, tipo, nivel, cantidad, mes);
+            if (nueva != null && !EvaluadorAlertas.INFORMATIVA.equals(nivel)) {
+                paraAvisar = nueva;
+            }
         }
-        for (String nivel : EvaluadorAlertas.nivelesInasistencias(inasistencias, seguidas,
-                configuracion.getUmbralInasistencias())) {
-            crearSiNoExiste(matricula, "INASISTENCIAS", nivel, inasistencias, inicioMes);
+        if (paraAvisar != null) {
+            servicioNotificacion.prepararPorAlerta(paraAvisar);
         }
     }
 
-    private void crearSiNoExiste(Matricula matricula, String tipo, String nivel, int cantidad, LocalDate mes) {
+    private Alerta crearSiNoExiste(Matricula matricula, String tipo, String nivel, int cantidad, LocalDate mes) {
         if (alertaRepositorio.existsByMatriculaAndTipoAndNivelAndMesReferencia(matricula, tipo, nivel, mes)) {
-            return;
+            return null;
         }
         Alerta alerta = new Alerta();
         alerta.setMatricula(matricula);
@@ -110,9 +126,6 @@ public class ServicioAlertas {
         alerta.setMesReferencia(mes);
         alerta.setEstado("PENDIENTE");
         alertaRepositorio.save(alerta);
-
-        if (!EvaluadorAlertas.INFORMATIVA.equals(nivel)) {
-            servicioNotificacion.prepararPorAlerta(alerta);
-        }
+        return alerta;
     }
 }
