@@ -14,6 +14,7 @@ import pe.edu.utp.sicaqr.dto.EnvioPeticion;
 import pe.edu.utp.sicaqr.dto.JustificacionDto;
 import pe.edu.utp.sicaqr.dto.JustificacionPeticion;
 import pe.edu.utp.sicaqr.dto.NotificacionDto;
+import pe.edu.utp.sicaqr.dto.PorJustificarDto;
 import pe.edu.utp.sicaqr.dto.RevisionPeticion;
 import pe.edu.utp.sicaqr.dto.SeguimientoPeticion;
 import pe.edu.utp.sicaqr.seguridad.ControlAcceso;
@@ -40,10 +41,16 @@ public class SeguimientoControlador {
         return servicioSeguimiento.listarJustificaciones(ControlAcceso.usuarioActual());
     }
 
+    /** GET /api/justificaciones/por-justificar: tardanzas e inasistencias sin justificar dentro del plazo */
+    @GetMapping("/justificaciones/por-justificar")
+    public List<PorJustificarDto> porJustificar() {
+        return servicioSeguimiento.listarPorJustificar(ControlAcceso.usuarioActual());
+    }
+
     /**
      * POST /api/justificaciones   (RF-05, CU-05)
      * Formulario multipart: dni, fecha, motivo, observacion y el archivo "documento" (foto o PDF).
-     * Queda pendiente de revisión.
+     * La del auxiliar queda pendiente; la de la dirección o el administrador, aprobada.
      */
     @PostMapping(value = "/justificaciones", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<JustificacionDto> registrarJustificacion(

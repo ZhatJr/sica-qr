@@ -22,4 +22,7 @@ public interface JustificacionRepositorio extends JpaRepository<Justificacion, L
 
     /** Justificación vigente (pendiente o aprobada) de un registro. */
     Optional<Justificacion> findFirstByRegistroAndEstadoIn(RegistroAsistencia registro, Collection<String> estados);
+
+    /** Justificaciones pendientes o aprobadas de varios registros, para armar la lista "Por justificar". */
+    List<Justificacion> findByRegistroInAndEstadoIn(Collection<RegistroAsistencia> registros, Collection<String> estados);
 }

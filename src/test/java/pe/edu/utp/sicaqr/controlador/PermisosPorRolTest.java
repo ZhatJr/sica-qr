@@ -131,27 +131,36 @@ class PermisosPorRolTest {
     }
 
     @Test
-    @DisplayName("Las justificaciones las registran el auxiliar o el administrador (CU-05)")
+    @DisplayName("Registran justificaciones el auxiliar, la dirección y el administrador; el docente no (CU-05)")
     void registroDeJustificaciones() throws Exception {
         mvc.perform(justificacionDe("DOCENTE")).andExpect(status().isForbidden());
-        mvc.perform(justificacionDe("DIRECCION")).andExpect(status().isForbidden());
-        mvc.perform(justificacionDe("AUXILIAR")).andExpect(status().isCreated());
-        mvc.perform(justificacionDe("ADMINISTRADOR")).andExpect(status().isCreated());
+        for (String rol : List.of("AUXILIAR", "DIRECCION", "ADMINISTRADOR")) {
+            mvc.perform(justificacionDe(rol)).andExpect(status().isCreated());
+        }
         mvc.perform(get("/api/justificaciones").with(sesion("DOCENTE"))).andExpect(status().isOk());
     }
 
     @Test
-    @DisplayName("Las aprueban o rechazan la dirección o el tutor, no quien las registra (CU-06)")
+    @DisplayName("La lista «Por justificar» es de quien registra; el docente no la ve")
+    void porJustificar() throws Exception {
+        mvc.perform(get("/api/justificaciones/por-justificar").with(sesion("DOCENTE")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/justificaciones/por-justificar").with(sesion("AUXILIAR")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Aprueban o rechazan la dirección, el administrador o el tutor; el auxiliar no (CU-06)")
     void revisionDeJustificaciones() throws Exception {
         String aprobar = "{\"aprobar\":true}";
-        for (String rol : List.of("ADMINISTRADOR", "AUXILIAR")) {
+        mvc.perform(put("/api/justificaciones/3/revision").with(sesion("AUXILIAR"))
+                        .contentType(MediaType.APPLICATION_JSON).content(aprobar))
+                .andExpect(status().isForbidden());
+        for (String rol : List.of("DIRECCION", "ADMINISTRADOR")) {
             mvc.perform(put("/api/justificaciones/3/revision").with(sesion(rol))
                             .contentType(MediaType.APPLICATION_JSON).content(aprobar))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isOk());
         }
-        mvc.perform(put("/api/justificaciones/3/revision").with(sesion("DIRECCION"))
-                        .contentType(MediaType.APPLICATION_JSON).content(aprobar))
-                .andExpect(status().isOk());
     }
 
     @Test

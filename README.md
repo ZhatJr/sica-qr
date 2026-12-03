@@ -18,7 +18,7 @@ Docente: Mg. Ing. Richard Doann Asencios Vilchez
 | RF-02 | Clasificación automática con horario por nivel (inicial, primaria, secundaria) | Implementado |
 | RF-03 | Registro sin conexión, con corrección del reloj del celular | Implementado |
 | RF-04 | Consulta por sección y fechas, historial por alumno y panel con gráficos | Implementado |
-| RF-05, RF-06 | Justificaciones: el auxiliar las registra con su sustento y la dirección o el tutor las aprueban o rechazan | Implementado |
+| RF-05, RF-06 | Justificaciones: lista «Por justificar» que arma el sistema; el auxiliar registra con el sustento y la dirección, el administrador o el tutor aprueban o rechazan (si registra la dirección o el administrador, queda aprobada en el acto) | Implementado |
 | RF-06 | Avisos al apoderado por WhatsApp desde el número del colegio (enlace wa.me) | Implementado |
 | RF-07 | Reporte de asistencia en Excel | Implementado |
 | RF-08, RF-09 | Alertas por acumulación en el mes y su seguimiento | Implementado |
@@ -51,7 +51,7 @@ que llama a la API REST. El menú se arma según el rol de la sesión (TABLA 25 
 | V05 Consulta de asistencia | `consulta.html` | Todos | Filtros por sección, fechas y estado; Excel; corrección de registros (administrador) |
 | V05 Historial por alumno | `historial.html` | Todos | Calendario del mes y gráfico por mes de un estudiante |
 | V06 Avisos por WhatsApp | `notificaciones.html` | Administrador, Auxiliar | Cola de avisos con el mensaje listo para enviar y registro del resultado |
-| V07 Justificaciones | `justificaciones.html` | Auxiliar y Administrador (registran), Dirección y Tutor (revisan) | Registro con documento de sustento y bandeja de pendientes para aprobar o rechazar |
+| V07 Justificaciones | `justificaciones.html` | Auxiliar, Dirección y Administrador (registran); Dirección, Administrador y Tutor (revisan) | «Por justificar» con las faltas dentro del plazo, documento de sustento y bandeja de pendientes |
 | V08 Alertas | `alertas.html` | Docente, Dirección | Alertas del mes y su seguimiento |
 | V09 Usuarios | `usuarios.html` | Administrador | Cuentas, contraseña temporal, desbloqueo |
 | V10 Estudiantes | `estudiantes.html` | Administrador | Matrícula, apoderado, consentimiento, foto, retiro o traslado |
@@ -172,8 +172,9 @@ El servicio no escribe SQL: le pide los datos a la interfaz y Spring genera la c
 | GET | `/api/panel/resumen` · `/tendencia` · `/secciones` | Todos | RF-04 |
 | GET | `/api/secciones` | Todos | — |
 | GET | `/api/justificaciones` · `/api/justificaciones/{id}/documento` | Todos (el docente, solo sus secciones) | RF-05 |
-| POST | `/api/justificaciones` (con el documento) | Auxiliar, Administrador | RF-05 |
-| PUT | `/api/justificaciones/{id}/revision` | Dirección, Tutor de la sección | RF-06 |
+| GET | `/api/justificaciones/por-justificar` | Auxiliar, Dirección, Administrador | RF-05 |
+| POST | `/api/justificaciones` (con el documento) | Auxiliar, Dirección, Administrador | RF-05 |
+| PUT | `/api/justificaciones/{id}/revision` | Dirección, Administrador, Tutor de la sección | RF-06 |
 | GET | `/api/alertas` | Docente, Dirección | RF-08 |
 | PUT | `/api/alertas/{id}/seguimiento` | Docente, Dirección | RF-09 |
 | GET | `/api/notificaciones` | Administrador, Auxiliar | RF-06 |

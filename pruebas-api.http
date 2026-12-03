@@ -262,7 +262,8 @@ Content-Type: application/json
 
 { "esLaborable": false, "descripcion": "Inmaculada Concepción" }
 
-### 5.13 Registrar una justificación con su documento: queda PENDIENTE (CU-05)
+### 5.13 Registrar una justificación con su documento (CU-05). Como la registra el administrador,
+#      queda APROBADA en el acto; si la registra el auxiliar, queda PENDIENTE
 # Cambie la fecha por un día con tardanza o inasistencia del estudiante, dentro del plazo de 3 días
 POST {{api}}/justificaciones
 Content-Type: multipart/form-data; boundary=limite
@@ -358,12 +359,8 @@ Content-Type: application/json
 
 { "aprobar": true }
 
-### 7.5 Error esperado: la dirección no registra justificaciones -> 403
-POST {{api}}/justificaciones
-Content-Type: multipart/form-data; boundary=limite
+### 7.5 Tardanzas e inasistencias por justificar (dentro del plazo)
+GET {{api}}/justificaciones/por-justificar
 
---limite
-Content-Disposition: form-data; name="dni"
-
-81234501
---limite--
+### 7.6 Error esperado: el docente no ve la lista por justificar -> 403 (inicie sesión como docente)
+GET {{api}}/justificaciones/por-justificar

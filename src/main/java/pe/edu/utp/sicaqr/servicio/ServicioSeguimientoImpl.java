@@ -10,6 +10,7 @@ import pe.edu.utp.sicaqr.dto.EnvioPeticion;
 import pe.edu.utp.sicaqr.dto.JustificacionDto;
 import pe.edu.utp.sicaqr.dto.JustificacionPeticion;
 import pe.edu.utp.sicaqr.dto.NotificacionDto;
+import pe.edu.utp.sicaqr.dto.PorJustificarDto;
 import pe.edu.utp.sicaqr.dto.RevisionPeticion;
 import pe.edu.utp.sicaqr.dto.SeguimientoPeticion;
 import pe.edu.utp.sicaqr.dto.UsuarioSesion;
@@ -39,10 +40,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /** Implementación del seguimiento: justificaciones, alertas y avisos. */
 @Service
@@ -111,6 +116,51 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<PorJustificarDto> listarPorJustificar(UsuarioSesion usuario) {
+        PeriodoAcademico periodo = periodoRepositorio.findByEstado("ACTIVO").orElse(null);
+        if (periodo == null) {
+            return List.of();
+        }
+        // Plazo más largo entre los niveles; luego cada registro se compara con el de su nivel
+        int plazoMaximo = Stream.of("INICIAL", "PRIMARIA", "SECUNDARIA")
+                .mapToInt(nivel -> servicioHorario.configuracionDe(periodo, nivel).getPlazoJustificacionDias())
+                .max().orElse(0);
+        LocalDate hoy = LocalDate.now();
+        List<RegistroAsistencia> faltas = registroRepositorio
+                .findByFechaAsistenciaBetweenOrderByFechaAsistenciaDescCapturadoEnDesc(hoy.minusDays(plazoMaximo), hoy)
+                .stream()
+                .filter(r -> !ClasificadorAsistencia.PUNTUAL.equals(r.getEstado()))
+                .filter(r -> servicioAlcance.puedeVer(usuario, r.getMatricula().getSeccion().getIdSeccion()))
+                .toList();
+        if (faltas.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> yaJustificadas = justificacionRepositorio
+                .findByRegistroInAndEstadoIn(faltas, List.of("PENDIENTE", "APROBADA")).stream()
+                .map(j -> j.getRegistro().getIdRegistro())
+                .collect(Collectors.toSet());
+
+        Map<String, Integer> plazoPorNivel = new HashMap<>();
+        return faltas.stream()
+                .filter(r -> !yaJustificadas.contains(r.getIdRegistro()))
+                .map(r -> {
+                    Matricula m = r.getMatricula();
+                    int plazo = plazoPorNivel.computeIfAbsent(m.getSeccion().getGrado().getNivelEducativo(),
+                            nivel -> servicioHorario.configuracionDe(periodo, nivel).getPlazoJustificacionDias());
+                    LocalDate limite = r.getFechaAsistencia().plusDays(plazo);
+                    boolean inasistencia = ClasificadorAsistencia.INASISTENCIA.equals(r.getEstado());
+                    return limite.isBefore(hoy) ? null : new PorJustificarDto(
+                            r.getIdRegistro(), m.getEstudiante().getDni(), m.getEstudiante().getCodigo(),
+                            Formato.nombre(m.getEstudiante()), Formato.seccion(m.getSeccion()),
+                            r.getFechaAsistencia(), r.getEstado(),
+                            inasistencia ? null : Formato.hora(r.getCapturadoEn()), limite);
+                })
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public JustificacionDto registrarJustificacion(JustificacionPeticion p, byte[] documento,
                                                    UsuarioSesion usuario, String ip) {
@@ -153,14 +203,28 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
                     + configuracion.getPlazoJustificacionDias() + " días después de la falta");
         }
 
+        // La dirección y el administrador deciden al registrar; lo que registra el auxiliar
+        // queda pendiente para la dirección o el tutor (CU-06)
+        boolean apruebaAlRegistrar = Roles.DIRECCION.equals(usuario.rol()) || Roles.ADMINISTRADOR.equals(usuario.rol());
+        LocalDateTime ahora = LocalDateTime.now();
         Justificacion j = new Justificacion();
         j.setRegistro(registro);
         j.setUsuarioRegistro(usuarioRepositorio.getReferenceById(usuario.idUsuario()));
         j.setMotivo(StringUtils.left(p.motivo().trim(), 100));
         j.setObservacion(StringUtils.trimToNull(p.observacion()));
-        j.setEstado("PENDIENTE");
-        j.setPresentadaEn(LocalDateTime.now());
+        j.setPresentadaEn(ahora);
+        if (apruebaAlRegistrar) {
+            j.setEstado("APROBADA");
+            j.setUsuarioRevisor(usuarioRepositorio.getReferenceById(usuario.idUsuario()));
+            j.setRevisadaEn(ahora);
+        } else {
+            j.setEstado("PENDIENTE");
+        }
         justificacionRepositorio.save(j);
+        if (apruebaAlRegistrar) {
+            // Si el aviso de la falta aún no se envió, ya no hace falta enviarlo
+            servicioNotificacion.anularPendientes(registro);
+        }
 
         // El documento se guarda fuera de la carpeta pública: puede contener datos de salud
         String nombre = "justificacion-" + j.getIdJustificacion() + "." + extension;
@@ -175,7 +239,8 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
 
         auditoria.registrar(usuario.idUsuario(), "INSERT", "justificacion", j.getIdJustificacion(),
                 Map.of("estudiante", estudiante.getCodigo(), "fecha", p.fecha().toString(),
-                        "estado_asistencia", registro.getEstado(), "motivo", j.getMotivo()), ip);
+                        "estado_asistencia", registro.getEstado(), "motivo", j.getMotivo(),
+                        "estado", j.getEstado()), ip);
         return aDto(j);
     }
 
@@ -186,7 +251,7 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
         Justificacion j = justificacionRepositorio.findById(idJustificacion)
                 .orElseThrow(() -> new ReglaNegocioException("La justificación no existe"));
         Long idSeccion = j.getRegistro().getMatricula().getSeccion().getIdSeccion();
-        // La dirección revisa todas; el docente, solo las de la sección de la que es tutor
+        // La dirección y el administrador revisan todas; el docente, solo las de su tutoría
         if (Roles.DOCENTE.equals(usuario.rol()) && !servicioAlcance.esTutor(usuario, idSeccion)) {
             throw new AccesoDenegadoException();
         }

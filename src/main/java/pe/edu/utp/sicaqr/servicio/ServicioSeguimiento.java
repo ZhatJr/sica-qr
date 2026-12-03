@@ -6,6 +6,7 @@ import pe.edu.utp.sicaqr.dto.EnvioPeticion;
 import pe.edu.utp.sicaqr.dto.JustificacionDto;
 import pe.edu.utp.sicaqr.dto.JustificacionPeticion;
 import pe.edu.utp.sicaqr.dto.NotificacionDto;
+import pe.edu.utp.sicaqr.dto.PorJustificarDto;
 import pe.edu.utp.sicaqr.dto.RevisionPeticion;
 import pe.edu.utp.sicaqr.dto.SeguimientoPeticion;
 import pe.edu.utp.sicaqr.dto.UsuarioSesion;
@@ -20,16 +21,20 @@ public interface ServicioSeguimiento {
 
     List<JustificacionDto> listarJustificaciones(UsuarioSesion usuario);
 
+    /** Tardanzas e inasistencias sin justificar que todavía están dentro del plazo. */
+    List<PorJustificarDto> listarPorJustificar(UsuarioSesion usuario);
+
     /**
      * Registra la justificación con su documento de sustento (RF-05, CU-05).
-     * Queda PENDIENTE hasta que la dirección o el tutor la revisen.
+     * Si la registra el auxiliar, queda PENDIENTE hasta que la dirección o el tutor la revisen;
+     * si la registra la dirección o el administrador, queda aprobada en el mismo acto.
      */
     JustificacionDto registrarJustificacion(JustificacionPeticion peticion, byte[] documento,
                                             UsuarioSesion usuario, String ip);
 
     /**
-     * Aprueba o rechaza una justificación pendiente (RF-06, CU-06). Solo la dirección o el tutor
-     * de la sección. Al aprobarla, la falta deja de contar para las alertas.
+     * Aprueba o rechaza una justificación pendiente (RF-06, CU-06): la dirección, el administrador
+     * o el tutor de la sección. Al aprobarla, la falta deja de contar para las alertas.
      */
     JustificacionDto revisarJustificacion(Long idJustificacion, RevisionPeticion peticion,
                                           UsuarioSesion usuario, String ip);
