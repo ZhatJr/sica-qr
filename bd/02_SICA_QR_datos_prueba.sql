@@ -146,6 +146,143 @@ INSERT INTO estudiante (codigo, dni, nombres, apellidos, fecha_nacimiento) VALUE
 ('EST-2026-0019', '81234519', 'Renata Milagros', 'Yovera Zeta',       DATE '2009-04-29'),
 ('EST-2026-0020', '81234520', 'Ian Gabriel',     'Zapata Alvarado',   DATE '2009-11-22');
 
+-- Estudiantes 21 a 140: cinco por cada una de las otras 24 secciones,
+-- de Inicial 3 años a Secundaria 5.°, cada uno con su apoderado principal.
+-- Se cargan en una tabla temporal que se borra al terminar el script.
+CREATE TEMP TABLE alumno_nuevo (
+    codigo VARCHAR(20), dni CHAR(8), nombres VARCHAR(80), apellidos VARCHAR(100),
+    fecha_nacimiento DATE, nivel VARCHAR(15), grado VARCHAR(20), seccion VARCHAR(2),
+    apoderado_dni CHAR(8), apoderado_nombres VARCHAR(80), apoderado_apellidos VARCHAR(100),
+    telefono VARCHAR(15), parentesco VARCHAR(30)
+) ON COMMIT DROP;
+
+INSERT INTO alumno_nuevo VALUES
+('EST-2026-0021', '87000021', 'Alessia'               , 'Juárez Rivas'        , DATE '2023-03-15', 'INICIAL', '3 años', 'A', '46000021', 'Yolanda', 'Rivas Machare', '961000021', 'Madre'),
+('EST-2026-0022', '87000022', 'Thalía'                , 'Farfán Panta'        , DATE '2023-03-18', 'INICIAL', '3 años', 'A', '46000022', 'Yesenia', 'Panta Ipanaqué', '961000022', 'Madre'),
+('EST-2026-0023', '87000023', 'Thiago'                , 'Dioses Juárez'       , DATE '2022-06-19', 'INICIAL', '3 años', 'A', '46000023', 'Elena', 'Juárez Temoche', '961000023', 'Madre'),
+('EST-2026-0024', '87000024', 'Gonzalo'               , 'Albán Yarlequé'      , DATE '2022-07-26', 'INICIAL', '3 años', 'A', '46000024', 'Alberto', 'Albán Cherre', '961000024', 'Padre'),
+('EST-2026-0025', '87000025', 'Flor'                  , 'Ruiz Morán'          , DATE '2022-08-23', 'INICIAL', '3 años', 'A', '46000025', 'Pilar', 'Morán Saavedra', '961000025', 'Madre'),
+('EST-2026-0026', '87000026', 'Brayan'                , 'Nima Ancajima'       , DATE '2022-04-27', 'INICIAL', '3 años', 'B', '46000026', 'Norma', 'Ancajima Fiestas', '961000026', 'Madre'),
+('EST-2026-0027', '87000027', 'Liam'                  , 'Nunura Cherre'       , DATE '2023-01-20', 'INICIAL', '3 años', 'B', '46000027', 'Javier', 'Nunura Pingo', '961000027', 'Padre'),
+('EST-2026-0028', '87000028', 'Gael'                  , 'Castro Cherre'       , DATE '2022-09-20', 'INICIAL', '3 años', 'B', '46000028', 'Martha', 'Cherre Chumacero', '961000028', 'Madre'),
+('EST-2026-0029', '87000029', 'Thalía'                , 'Temoche Alama'       , DATE '2022-10-10', 'INICIAL', '3 años', 'B', '46000029', 'Luz Marina', 'Alama Rivas', '961000029', 'Madre'),
+('EST-2026-0030', '87000030', 'Carlos'                , 'Guerrero Yamunaqué'  , DATE '2022-10-02', 'INICIAL', '3 años', 'B', '46000030', 'Norma', 'Yamunaqué Pazo', '961000030', 'Madre'),
+('EST-2026-0031', '87000031', 'Itzel'                 , 'Olaya Vite'          , DATE '2021-08-05', 'INICIAL', '4 años', 'A', '46000031', 'Edwin', 'Olaya Purizaca', '961000031', 'Padre'),
+('EST-2026-0032', '87000032', 'Allison'               , 'Silva Temoche'       , DATE '2022-02-25', 'INICIAL', '4 años', 'A', '46000032', 'Ana María', 'Temoche Ruiz', '961000032', 'Madre'),
+('EST-2026-0033', '87000033', 'Mateo'                 , 'Fiestas Nima'        , DATE '2021-11-08', 'INICIAL', '4 años', 'A', '46000033', 'Juana', 'Nima Atoche', '961000033', 'Madre'),
+('EST-2026-0034', '87000034', 'Gael'                  , 'Juárez Timaná'       , DATE '2021-10-03', 'INICIAL', '4 años', 'A', '46000034', 'Roberto', 'Juárez Panta', '961000034', 'Padre'),
+('EST-2026-0035', '87000035', 'Jimena'                , 'Yarlequé Pazo'       , DATE '2021-04-02', 'INICIAL', '4 años', 'A', '46000035', 'Sandra', 'Pazo Atoche', '961000035', 'Madre'),
+('EST-2026-0036', '87000036', 'Matías'                , 'Zapata Lalupú'       , DATE '2022-02-27', 'INICIAL', '4 años', 'B', '46000036', 'Marleni', 'Lalupú Ayala', '961000036', 'Madre'),
+('EST-2026-0037', '87000037', 'Aarón'                 , 'Castro Silupú'       , DATE '2022-01-08', 'INICIAL', '4 años', 'B', '46000037', 'Doris', 'Silupú Guerrero', '961000037', 'Madre'),
+('EST-2026-0038', '87000038', 'Kevin'                 , 'Fiestas Guerrero'    , DATE '2021-05-07', 'INICIAL', '4 años', 'B', '46000038', 'Ana María', 'Guerrero Zeta', '961000038', 'Madre'),
+('EST-2026-0039', '87000039', 'Enzo'                  , 'Nima Ancajima'       , DATE '2021-04-09', 'INICIAL', '4 años', 'B', '46000039', 'Yesenia', 'Ancajima Rivas', '961000039', 'Madre'),
+('EST-2026-0040', '87000040', 'Jhon'                  , 'Saavedra Timaná'     , DATE '2021-10-25', 'INICIAL', '4 años', 'B', '46000040', 'Nancy', 'Timaná Yamunaqué', '961000040', 'Madre'),
+('EST-2026-0041', '87000041', 'Angie'                 , 'Calle Silupú'        , DATE '2020-06-01', 'INICIAL', '5 años', 'A', '46000041', 'Sandra', 'Silupú Rivas', '961000041', 'Madre'),
+('EST-2026-0042', '87000042', 'Anthony'               , 'Dioses Peña'         , DATE '2020-04-07', 'INICIAL', '5 años', 'A', '46000042', 'Walter', 'Dioses Talledo', '961000042', 'Padre'),
+('EST-2026-0043', '87000043', 'Julieta'               , 'Dioses Yamunaqué'    , DATE '2020-05-19', 'INICIAL', '5 años', 'A', '46000043', 'Norma', 'Yamunaqué Temoche', '961000043', 'Madre'),
+('EST-2026-0044', '87000044', 'Mariana'               , 'Temoche Sernaqué'    , DATE '2020-04-17', 'INICIAL', '5 años', 'A', '46000044', 'Nancy', 'Sernaqué Farfán', '961000044', 'Madre'),
+('EST-2026-0045', '87000045', 'Mariana'               , 'Zeta Fiestas'        , DATE '2020-10-08', 'INICIAL', '5 años', 'A', '46000045', 'Elena', 'Fiestas Alama', '961000045', 'Madre'),
+('EST-2026-0046', '87000046', 'Jimena'                , 'Nunura Lizana'       , DATE '2020-05-12', 'INICIAL', '5 años', 'B', '46000046', 'Segundo', 'Nunura Cruz', '961000046', 'Padre'),
+('EST-2026-0047', '87000047', 'Yamile'                , 'Guerrero Sernaqué'   , DATE '2021-03-07', 'INICIAL', '5 años', 'B', '46000047', 'Martha', 'Sernaqué Vite', '961000047', 'Madre'),
+('EST-2026-0048', '87000048', 'Ariana'                , 'Rivas Sosa'          , DATE '2020-10-09', 'INICIAL', '5 años', 'B', '46000048', 'Edwin', 'Rivas Zeta', '961000048', 'Padre'),
+('EST-2026-0049', '87000049', 'Jairo'                 , 'Peña Silva'          , DATE '2020-06-02', 'INICIAL', '5 años', 'B', '46000049', 'Yesenia', 'Silva Peña', '961000049', 'Madre'),
+('EST-2026-0050', '87000050', 'Anthony'               , 'Peña Querevalú'      , DATE '2020-08-25', 'INICIAL', '5 años', 'B', '46000050', 'Yolanda', 'Querevalú Temoche', '961000050', 'Madre'),
+('EST-2026-0051', '87000051', 'Fabricio Fernando'     , 'Vite Pazo'           , DATE '2019-08-27', 'PRIMARIA', '1.°', 'A', '46000051', 'Martha', 'Pazo Yamunaqué', '961000051', 'Madre'),
+('EST-2026-0052', '87000052', 'Hugo Martín'           , 'Cienfuegos Zeta'     , DATE '2020-01-14', 'PRIMARIA', '1.°', 'A', '46000052', 'Edwin', 'Cienfuegos Ruiz', '961000052', 'Padre'),
+('EST-2026-0053', '87000053', 'Bruno Alberto'         , 'Chira Castro'        , DATE '2020-01-22', 'PRIMARIA', '1.°', 'A', '46000053', 'Yesenia', 'Castro Flores', '961000053', 'Madre'),
+('EST-2026-0054', '87000054', 'José Ignacio'          , 'Chávez Machare'      , DATE '2020-03-07', 'PRIMARIA', '1.°', 'A', '46000054', 'Norma', 'Machare Yarlequé', '961000054', 'Madre'),
+('EST-2026-0055', '87000055', 'Lucero'                , 'Panta Pazo'          , DATE '2019-07-02', 'PRIMARIA', '1.°', 'A', '46000055', 'Liliana', 'Pazo Farfán', '961000055', 'Madre'),
+('EST-2026-0056', '87000056', 'Aarón Martín'          , 'Lizana Pingo'        , DATE '2020-03-10', 'PRIMARIA', '1.°', 'B', '46000056', 'Jaime', 'Lizana Chira', '961000056', 'Padre'),
+('EST-2026-0057', '87000057', 'Alessandro Tadeo'      , 'Mogollón Juárez'     , DATE '2019-05-14', 'PRIMARIA', '1.°', 'B', '46000057', 'Carmen Rosa', 'Juárez Flores', '961000057', 'Madre'),
+('EST-2026-0058', '87000058', 'Mayra'                 , 'Zapata Atoche'       , DATE '2019-08-21', 'PRIMARIA', '1.°', 'B', '46000058', 'Percy', 'Zapata Cruz', '961000058', 'Padre'),
+('EST-2026-0059', '87000059', 'Camila'                , 'Lizana Calle'        , DATE '2019-06-05', 'PRIMARIA', '1.°', 'B', '46000059', 'Marco Antonio', 'Lizana Garcés', '961000059', 'Padre'),
+('EST-2026-0060', '87000060', 'Daniela Celeste'       , 'Chumacero Alama'     , DATE '2020-03-21', 'PRIMARIA', '1.°', 'B', '46000060', 'Elena', 'Alama Farfán', '961000060', 'Madre'),
+('EST-2026-0061', '87000061', 'Camila Alejandra'      , 'Ipanaqué Chávez'     , DATE '2018-10-22', 'PRIMARIA', '2.°', 'A', '46000061', 'Sonia', 'Chávez Lalupú', '961000061', 'Madre'),
+('EST-2026-0062', '87000062', 'Marcelo Gabriel'       , 'Atoche Panta'        , DATE '2019-02-19', 'PRIMARIA', '2.°', 'A', '46000062', 'Marleni', 'Panta Olaya', '961000062', 'Madre'),
+('EST-2026-0063', '87000063', 'Nicolás Jesús'         , 'Chávez Juárez'       , DATE '2018-04-24', 'PRIMARIA', '2.°', 'A', '46000063', 'Wilmer', 'Chávez Cienfuegos', '961000063', 'Padre'),
+('EST-2026-0064', '87000064', 'Hugo'                  , 'Peña Cruz'           , DATE '2019-01-27', 'PRIMARIA', '2.°', 'A', '46000064', 'Elena', 'Cruz Inga', '961000064', 'Madre'),
+('EST-2026-0065', '87000065', 'Miguel'                , 'Saavedra Panta'      , DATE '2018-10-19', 'PRIMARIA', '2.°', 'A', '46000065', 'Carmen Rosa', 'Panta Dioses', '961000065', 'Madre'),
+('EST-2026-0066', '87000066', 'Mateo'                 , 'Chávez Jacinto'      , DATE '2018-07-28', 'PRIMARIA', '2.°', 'B', '46000066', 'Doris', 'Jacinto Panta', '961000066', 'Madre'),
+('EST-2026-0067', '87000067', 'Brianna Marisol'       , 'Chumacero Ipanaqué'  , DATE '2018-07-19', 'PRIMARIA', '2.°', 'B', '46000067', 'Karina', 'Ipanaqué Ayala', '961000067', 'Madre'),
+('EST-2026-0068', '87000068', 'Emiliano Tadeo'        , 'Sandoval Calle'      , DATE '2018-04-03', 'PRIMARIA', '2.°', 'B', '46000068', 'Alberto', 'Sandoval Nunura', '961000068', 'Padre'),
+('EST-2026-0069', '87000069', 'Angie Marisol'         , 'Chira Garcés'        , DATE '2019-01-16', 'PRIMARIA', '2.°', 'B', '46000069', 'Luz Marina', 'Garcés Sosa', '961000069', 'Madre'),
+('EST-2026-0070', '87000070', 'Valeria Patricia'      , 'Cherre Lalupú'       , DATE '2018-08-04', 'PRIMARIA', '2.°', 'B', '46000070', 'Elena', 'Lalupú Calle', '961000070', 'Madre'),
+('EST-2026-0071', '87000071', 'Luana Esther'          , 'Timaná Flores'       , DATE '2017-05-02', 'PRIMARIA', '3.°', 'A', '46000071', 'Martha', 'Flores Silva', '961000071', 'Madre'),
+('EST-2026-0072', '87000072', 'Miguel'                , 'Cienfuegos Ipanaqué' , DATE '2017-05-04', 'PRIMARIA', '3.°', 'A', '46000072', 'Yolanda', 'Ipanaqué Inga', '961000072', 'Madre'),
+('EST-2026-0073', '87000073', 'Ximena Celeste'        , 'Ruiz Saavedra'       , DATE '2017-07-21', 'PRIMARIA', '3.°', 'A', '46000073', 'Rocío', 'Saavedra Castro', '961000073', 'Madre'),
+('EST-2026-0074', '87000074', 'Rafaela'               , 'Ruiz Olaya'          , DATE '2018-01-28', 'PRIMARIA', '3.°', 'A', '46000074', 'Rocío', 'Olaya Chunga', '961000074', 'Madre'),
+('EST-2026-0075', '87000075', 'Franco Daniel'         , 'Inga Nunura'         , DATE '2017-07-28', 'PRIMARIA', '3.°', 'A', '46000075', 'Gladys', 'Nunura Querevalú', '961000075', 'Madre'),
+('EST-2026-0076', '87000076', 'Luis Samuel'           , 'Ayala Querevalú'     , DATE '2018-03-06', 'PRIMARIA', '3.°', 'B', '46000076', 'Carmen Rosa', 'Querevalú Garcés', '961000076', 'Madre'),
+('EST-2026-0077', '87000077', 'Adriana Nicole'        , 'Ruiz Yarlequé'       , DATE '2017-12-28', 'PRIMARIA', '3.°', 'B', '46000077', 'Marleni', 'Yarlequé Olaya', '961000077', 'Madre'),
+('EST-2026-0078', '87000078', 'Angie Isabel'          , 'Panta Fiestas'       , DATE '2017-09-03', 'PRIMARIA', '3.°', 'B', '46000078', 'Sandra', 'Fiestas Zapata', '961000078', 'Madre'),
+('EST-2026-0079', '87000079', 'Sebastián'             , 'Mogollón Ipanaqué'   , DATE '2017-11-11', 'PRIMARIA', '3.°', 'B', '46000079', 'Norma', 'Ipanaqué Pazo', '961000079', 'Madre'),
+('EST-2026-0080', '87000080', 'Carlos'                , 'Yamunaqué Nima'      , DATE '2017-07-18', 'PRIMARIA', '3.°', 'B', '46000080', 'Javier', 'Yamunaqué Nima', '961000080', 'Padre'),
+('EST-2026-0081', '87000081', 'Jorge'                 , 'Saavedra Yarlequé'   , DATE '2017-02-20', 'PRIMARIA', '4.°', 'A', '46000081', 'Juana', 'Yarlequé Chira', '961000081', 'Madre'),
+('EST-2026-0082', '87000082', 'Lucero'                , 'Machare Chumacero'   , DATE '2016-10-14', 'PRIMARIA', '4.°', 'A', '46000082', 'Wilmer', 'Machare Jacinto', '961000082', 'Padre'),
+('EST-2026-0083', '87000083', 'Rosa Celeste'          , 'Timaná Nima'         , DATE '2016-11-08', 'PRIMARIA', '4.°', 'A', '46000083', 'Ana María', 'Nima Timaná', '961000083', 'Madre'),
+('EST-2026-0084', '87000084', 'Camila Celeste'        , 'Cruz Chávez'         , DATE '2017-02-21', 'PRIMARIA', '4.°', 'A', '46000084', 'Wilmer', 'Cruz Ruiz', '961000084', 'Padre'),
+('EST-2026-0085', '87000085', 'Fabricio Ignacio'      , 'Silva Zapata'        , DATE '2017-03-23', 'PRIMARIA', '4.°', 'A', '46000085', 'Juana', 'Zapata Vite', '961000085', 'Madre'),
+('EST-2026-0086', '87000086', 'Mayra Alejandra'       , 'Jacinto Temoche'     , DATE '2016-04-13', 'PRIMARIA', '4.°', 'B', '46000086', 'Rocío', 'Temoche Pingo', '961000086', 'Madre'),
+('EST-2026-0087', '87000087', 'Emiliano Alberto'      , 'Inga Panta'          , DATE '2017-02-25', 'PRIMARIA', '4.°', 'B', '46000087', 'Gladys', 'Panta Sosa', '961000087', 'Madre'),
+('EST-2026-0088', '87000088', 'Daniela'               , 'Flores Purizaca'     , DATE '2016-12-08', 'PRIMARIA', '4.°', 'B', '46000088', 'Yolanda', 'Purizaca Garcés', '961000088', 'Madre'),
+('EST-2026-0089', '87000089', 'Andrea Esther'         , 'Cienfuegos Alama'    , DATE '2017-01-13', 'PRIMARIA', '4.°', 'B', '46000089', 'Sandra', 'Alama Farfán', '961000089', 'Madre'),
+('EST-2026-0090', '87000090', 'Naomi Alejandra'       , 'Mogollón Castro'     , DATE '2016-12-24', 'PRIMARIA', '4.°', 'B', '46000090', 'Carmen Rosa', 'Castro Mogollón', '961000090', 'Madre'),
+('EST-2026-0091', '87000091', 'Luis Jesús'            , 'Jacinto Talledo'     , DATE '2015-11-04', 'PRIMARIA', '5.°', 'B', '46000091', 'Rocío', 'Talledo Cruz', '961000091', 'Madre'),
+('EST-2026-0092', '87000092', 'Ariana Sarai'          , 'Chávez Fiestas'      , DATE '2015-08-05', 'PRIMARIA', '5.°', 'B', '46000092', 'Karina', 'Fiestas Purizaca', '961000092', 'Madre'),
+('EST-2026-0093', '87000093', 'Dayana'                , 'Dioses Yamunaqué'    , DATE '2015-07-25', 'PRIMARIA', '5.°', 'B', '46000093', 'Javier', 'Dioses Flores', '961000093', 'Padre'),
+('EST-2026-0094', '87000094', 'Aarón Fernando'        , 'Ayala Cienfuegos'    , DATE '2015-09-27', 'PRIMARIA', '5.°', 'B', '46000094', 'Luz Marina', 'Cienfuegos Chumacero', '961000094', 'Madre'),
+('EST-2026-0095', '87000095', 'Christopher Fernando'  , 'Mogollón Chávez'     , DATE '2015-07-20', 'PRIMARIA', '5.°', 'B', '46000095', 'Manuel', 'Mogollón Sosa', '961000095', 'Padre'),
+('EST-2026-0096', '87000096', 'Rafaela Celeste'       , 'Farfán Olaya'        , DATE '2015-02-23', 'PRIMARIA', '6.°', 'B', '46000096', 'Percy', 'Farfán Yarlequé', '961000096', 'Padre'),
+('EST-2026-0097', '87000097', 'Mayra'                 , 'Lizana Calle'        , DATE '2014-12-24', 'PRIMARIA', '6.°', 'B', '46000097', 'Javier', 'Lizana Cruz', '961000097', 'Padre'),
+('EST-2026-0098', '87000098', 'Thalía'                , 'Pingo Cienfuegos'    , DATE '2014-05-21', 'PRIMARIA', '6.°', 'B', '46000098', 'Norma', 'Cienfuegos Cherre', '961000098', 'Madre'),
+('EST-2026-0099', '87000099', 'Fátima Sarai'          , 'Flores Machare'      , DATE '2014-05-24', 'PRIMARIA', '6.°', 'B', '46000099', 'Martha', 'Machare Panta', '961000099', 'Madre'),
+('EST-2026-0100', '87000100', 'Angie'                 , 'Inga Alama'          , DATE '2014-04-05', 'PRIMARIA', '6.°', 'B', '46000100', 'Sandra', 'Alama Vite', '961000100', 'Madre'),
+('EST-2026-0101', '87000101', 'Aarón'                 , 'Cienfuegos Chunga'   , DATE '2013-10-12', 'SECUNDARIA', '1.°', 'A', '46000101', 'Marco Antonio', 'Cienfuegos Nunura', '961000101', 'Padre'),
+('EST-2026-0102', '87000102', 'Santiago Alejandro'    , 'Cruz Fiestas'        , DATE '2013-10-15', 'SECUNDARIA', '1.°', 'A', '46000102', 'Óscar', 'Cruz Chira', '961000102', 'Padre'),
+('EST-2026-0103', '87000103', 'Daniela Isabel'        , 'Olaya Sosa'          , DATE '2013-09-11', 'SECUNDARIA', '1.°', 'A', '46000103', 'Doris', 'Sosa Olaya', '961000103', 'Madre'),
+('EST-2026-0104', '87000104', 'Kiara'                 , 'Lizana Pazo'         , DATE '2013-04-09', 'SECUNDARIA', '1.°', 'A', '46000104', 'Hernán', 'Lizana Querevalú', '961000104', 'Padre'),
+('EST-2026-0105', '87000105', 'Luana Marisol'         , 'Sosa Panta'          , DATE '2013-09-18', 'SECUNDARIA', '1.°', 'A', '46000105', 'Gladys', 'Panta Correa', '961000105', 'Madre'),
+('EST-2026-0106', '87000106', 'Benjamín'              , 'Yamunaqué Talledo'   , DATE '2014-03-08', 'SECUNDARIA', '1.°', 'B', '46000106', 'Sonia', 'Talledo Garcés', '961000106', 'Madre'),
+('EST-2026-0107', '87000107', 'Bruno Gabriel'         , 'Cherre Yamunaqué'    , DATE '2013-06-22', 'SECUNDARIA', '1.°', 'B', '46000107', 'Ana María', 'Yamunaqué Zapata', '961000107', 'Madre'),
+('EST-2026-0108', '87000108', 'Alessandro Ignacio'    , 'Peña Cherre'         , DATE '2014-02-10', 'SECUNDARIA', '1.°', 'B', '46000108', 'Yesenia', 'Cherre Vite', '961000108', 'Madre'),
+('EST-2026-0109', '87000109', 'Bruno Rafael'          , 'Ayala Cruz'          , DATE '2014-03-16', 'SECUNDARIA', '1.°', 'B', '46000109', 'Juana', 'Cruz Cienfuegos', '961000109', 'Madre'),
+('EST-2026-0110', '87000110', 'Yerson'                , 'Sernaqué Yarlequé'   , DATE '2013-11-24', 'SECUNDARIA', '1.°', 'B', '46000110', 'Carmen Rosa', 'Yarlequé Temoche', '961000110', 'Madre'),
+('EST-2026-0111', '87000111', 'Rodrigo'               , 'Querevalú Cherre'    , DATE '2012-05-10', 'SECUNDARIA', '2.°', 'A', '46000111', 'Manuel', 'Querevalú Pingo', '961000111', 'Padre'),
+('EST-2026-0112', '87000112', 'Mayra Sarai'           , 'Morán Albán'         , DATE '2013-02-18', 'SECUNDARIA', '2.°', 'A', '46000112', 'César', 'Morán Alama', '961000112', 'Padre'),
+('EST-2026-0113', '87000113', 'Camila Esther'         , 'Temoche Ancajima'    , DATE '2012-12-02', 'SECUNDARIA', '2.°', 'A', '46000113', 'Karina', 'Ancajima Ruiz', '961000113', 'Madre'),
+('EST-2026-0114', '87000114', 'Andrea Isabel'         , 'Chávez Albán'        , DATE '2012-07-24', 'SECUNDARIA', '2.°', 'A', '46000114', 'Yolanda', 'Albán Atoche', '961000114', 'Madre'),
+('EST-2026-0115', '87000115', 'Leslie'                , 'Rivas Temoche'       , DATE '2013-02-28', 'SECUNDARIA', '2.°', 'A', '46000115', 'Walter', 'Rivas Ancajima', '961000115', 'Padre'),
+('EST-2026-0116', '87000116', 'Alonso Martín'         , 'Ancajima Yarlequé'   , DATE '2012-12-09', 'SECUNDARIA', '2.°', 'B', '46000116', 'Marleni', 'Yarlequé Farfán', '961000116', 'Madre'),
+('EST-2026-0117', '87000117', 'Milagros Celeste'      , 'Purizaca Garcés'     , DATE '2012-05-07', 'SECUNDARIA', '2.°', 'B', '46000117', 'Yolanda', 'Garcés Yarlequé', '961000117', 'Madre'),
+('EST-2026-0118', '87000118', 'Aarón Alejandro'       , 'Pazo Morán'          , DATE '2012-08-10', 'SECUNDARIA', '2.°', 'B', '46000118', 'César', 'Pazo Silupú', '961000118', 'Padre'),
+('EST-2026-0119', '87000119', 'Angie Isabel'          , 'Farfán Lizana'       , DATE '2012-09-27', 'SECUNDARIA', '2.°', 'B', '46000119', 'Julio César', 'Farfán Silva', '961000119', 'Padre'),
+('EST-2026-0120', '87000120', 'Antonella'             , 'Panta Calle'         , DATE '2012-05-14', 'SECUNDARIA', '2.°', 'B', '46000120', 'Manuel', 'Panta Juárez', '961000120', 'Padre'),
+('EST-2026-0121', '87000121', 'Victoria'              , 'Ayala Correa'        , DATE '2011-12-19', 'SECUNDARIA', '3.°', 'A', '46000121', 'Marleni', 'Correa Flores', '961000121', 'Madre'),
+('EST-2026-0122', '87000122', 'Julieta Patricia'      , 'Panta Castro'        , DATE '2012-03-18', 'SECUNDARIA', '3.°', 'A', '46000122', 'Nancy', 'Castro Nima', '961000122', 'Madre'),
+('EST-2026-0123', '87000123', 'Leslie Sarai'          , 'Yarlequé Sosa'       , DATE '2011-04-20', 'SECUNDARIA', '3.°', 'A', '46000123', 'Wilmer', 'Yarlequé Morán', '961000123', 'Padre'),
+('EST-2026-0124', '87000124', 'Jorge'                 , 'Yamunaqué Castro'    , DATE '2012-01-19', 'SECUNDARIA', '3.°', 'A', '46000124', 'Sandra', 'Castro Panta', '961000124', 'Madre'),
+('EST-2026-0125', '87000125', 'Jorge'                 , 'Machare Farfán'      , DATE '2011-06-28', 'SECUNDARIA', '3.°', 'A', '46000125', 'Yesenia', 'Farfán Yamunaqué', '961000125', 'Madre'),
+('EST-2026-0126', '87000126', 'Yamile Sofía'          , 'Zeta Peña'           , DATE '2010-07-20', 'SECUNDARIA', '4.°', 'A', '46000126', 'Sandra', 'Peña Vilela', '961000126', 'Madre'),
+('EST-2026-0127', '87000127', 'Zoe Valentina'         , 'Lizana Cruz'         , DATE '2011-03-23', 'SECUNDARIA', '4.°', 'A', '46000127', 'Alberto', 'Lizana Castro', '961000127', 'Padre'),
+('EST-2026-0128', '87000128', 'Amanda'                , 'Nima Sosa'           , DATE '2011-02-22', 'SECUNDARIA', '4.°', 'A', '46000128', 'Luz Marina', 'Sosa Ayala', '961000128', 'Madre'),
+('EST-2026-0129', '87000129', 'Dylan Tadeo'           , 'Machare Nima'        , DATE '2010-08-03', 'SECUNDARIA', '4.°', 'A', '46000129', 'Roberto', 'Machare Silupú', '961000129', 'Padre'),
+('EST-2026-0130', '87000130', 'Kiara Paola'           , 'Ancajima Peña'       , DATE '2010-08-17', 'SECUNDARIA', '4.°', 'A', '46000130', 'Fernando', 'Ancajima Flores', '961000130', 'Padre'),
+('EST-2026-0131', '87000131', 'Fernanda Nicole'       , 'Sosa Chira'          , DATE '2010-05-25', 'SECUNDARIA', '4.°', 'B', '46000131', 'Carmen Rosa', 'Chira Sernaqué', '961000131', 'Madre'),
+('EST-2026-0132', '87000132', 'Franco Rafael'         , 'Ayala Atoche'        , DATE '2010-06-19', 'SECUNDARIA', '4.°', 'B', '46000132', 'Fernando', 'Ayala Garcés', '961000132', 'Padre'),
+('EST-2026-0133', '87000133', 'Sofía'                 , 'Alama Mogollón'      , DATE '2011-01-04', 'SECUNDARIA', '4.°', 'B', '46000133', 'Maribel', 'Mogollón Chira', '961000133', 'Madre'),
+('EST-2026-0134', '87000134', 'Mariana Guadalupe'     , 'Lizana Sandoval'     , DATE '2011-01-11', 'SECUNDARIA', '4.°', 'B', '46000134', 'Hernán', 'Lizana Sosa', '961000134', 'Padre'),
+('EST-2026-0135', '87000135', 'Christopher'           , 'Vilela Ruiz'         , DATE '2010-04-12', 'SECUNDARIA', '4.°', 'B', '46000135', 'Maribel', 'Ruiz Mogollón', '961000135', 'Madre'),
+('EST-2026-0136', '87000136', 'Allison'               , 'Juárez Vilela'       , DATE '2009-07-04', 'SECUNDARIA', '5.°', 'A', '46000136', 'Yolanda', 'Vilela Yamunaqué', '961000136', 'Madre'),
+('EST-2026-0137', '87000137', 'Allison'               , 'Chunga Ancajima'     , DATE '2009-12-04', 'SECUNDARIA', '5.°', 'A', '46000137', 'Marleni', 'Ancajima Peña', '961000137', 'Madre'),
+('EST-2026-0138', '87000138', 'Brayan Ignacio'        , 'Vite Sandoval'       , DATE '2009-10-04', 'SECUNDARIA', '5.°', 'A', '46000138', 'Doris', 'Sandoval Nima', '961000138', 'Madre'),
+('EST-2026-0139', '87000139', 'Camila Valentina'      , 'Fiestas Yamunaqué'   , DATE '2009-12-21', 'SECUNDARIA', '5.°', 'A', '46000139', 'Yolanda', 'Yamunaqué Zapata', '961000139', 'Madre'),
+('EST-2026-0140', '87000140', 'Franco Ignacio'        , 'Nunura Machare'      , DATE '2009-08-28', 'SECUNDARIA', '5.°', 'A', '46000140', 'Marleni', 'Machare Saavedra', '961000140', 'Madre');
+
+INSERT INTO estudiante (codigo, dni, nombres, apellidos, fecha_nacimiento)
+SELECT codigo, dni, nombres, apellidos, fecha_nacimiento
+FROM alumno_nuevo
+ORDER BY codigo;
+
 -- =====================================================
 -- 6. APODERADOS Y VÍNCULO CON ESTUDIANTES
 -- =====================================================
@@ -180,6 +317,18 @@ FROM estudiante e
 JOIN apoderado a ON a.dni = '412345' || LPAD(e.id_estudiante::TEXT, 2, '0')
 WHERE e.id_estudiante <= 19;
 
+-- Apoderados de los estudiantes 21 a 140 (todos prefieren WhatsApp)
+INSERT INTO apoderado (dni, nombres, apellidos, telefono, correo, canal_preferido)
+SELECT apoderado_dni, apoderado_nombres, apoderado_apellidos, telefono, NULL, 'WHATSAPP'
+FROM alumno_nuevo
+ORDER BY codigo;
+
+INSERT INTO estudiante_apoderado (id_estudiante, id_apoderado, parentesco, es_principal)
+SELECT e.id_estudiante, a.id_apoderado, n.parentesco, TRUE
+FROM alumno_nuevo n
+JOIN estudiante e ON e.codigo = n.codigo
+JOIN apoderado a  ON a.dni = n.apoderado_dni;
+
 -- Apoderado compartido por los estudiantes 1 y 20
 INSERT INTO estudiante_apoderado (id_estudiante, id_apoderado, parentesco, es_principal)
 VALUES (20, 1, 'Madre', TRUE);
@@ -197,10 +346,11 @@ WHERE es_principal;
 
 -- =====================================================
 -- 7. MATRÍCULAS
---    1-5   -> Primaria 5.° A
---    6-10  -> Primaria 6.° A
---    11-15 -> Secundaria 3.° B
---    16-20 -> Secundaria 5.° B
+--    1-5    -> Primaria 5.° A
+--    6-10   -> Primaria 6.° A
+--    11-15  -> Secundaria 3.° B
+--    16-20  -> Secundaria 5.° B
+--    21-140 -> cinco en cada una de las otras 24 secciones
 -- =====================================================
 
 INSERT INTO matricula (id_estudiante, id_seccion, id_periodo, fecha_matricula)
@@ -218,6 +368,14 @@ JOIN seccion s ON s.id_seccion = (
        OR (e.id_estudiante BETWEEN 11 AND 15 AND g.nombre = '3.°' AND g.nivel_educativo = 'SECUNDARIA' AND s2.nombre = 'B')
        OR (e.id_estudiante BETWEEN 16 AND 20 AND g.nombre = '5.°' AND g.nivel_educativo = 'SECUNDARIA' AND s2.nombre = 'B')
 );
+
+INSERT INTO matricula (id_estudiante, id_seccion, id_periodo, fecha_matricula)
+SELECT e.id_estudiante, s.id_seccion, p.id_periodo, DATE '2026-02-20'
+FROM alumno_nuevo n
+JOIN estudiante e        ON e.codigo = n.codigo
+JOIN grado g             ON g.nombre = n.grado AND g.nivel_educativo = n.nivel
+JOIN seccion s           ON s.id_grado = g.id_grado AND s.nombre = n.seccion
+JOIN periodo_academico p ON p.anio = 2026;
 
 -- =====================================================
 -- 7.1 SECCIONES A CARGO DE CADA DOCENTE
@@ -256,7 +414,7 @@ VALUES (4,
         TIMESTAMPTZ '2026-05-12 08:15:00-05',
         'Pérdida reportada por el apoderado');
 
--- Credencial activa para los 20 estudiantes
+-- Credencial activa para todos los estudiantes
 INSERT INTO credencial (id_estudiante, id_usuario_emisor, emitida_en)
 SELECT e.id_estudiante,
        (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin'),
@@ -412,7 +570,10 @@ JOIN niveles n ON n.tipo = c.tipo AND c.cantidad >= n.minimo;
 -- =====================================================
 -- 12. NOTIFICACIONES AL APODERADO (RF-09)
 --     Una por cada tardanza o inasistencia, dirigida por
---     WhatsApp al celular del apoderado principal
+--     WhatsApp al celular del apoderado principal. Para que
+--     la cola no se llene, solo los avisos de los estudiantes
+--     1 a 20 tienen casos fallidos y pendientes; los demás
+--     figuran como enviados
 -- =====================================================
 
 INSERT INTO notificacion (
@@ -421,31 +582,31 @@ INSERT INTO notificacion (
 )
 SELECT ra.id_registro,
        a.id_apoderado,
-       CASE WHEN ra.id_registro % 10 = 0 THEN NULL
-            WHEN ra.fecha_asistencia = (SELECT MAX(fecha_asistencia) FROM registro_asistencia)
+       CASE WHEN e.id_estudiante <= 20 AND ra.id_registro % 10 = 0 THEN NULL
+            WHEN e.id_estudiante <= 20 AND ra.fecha_asistencia = (SELECT MAX(fecha_asistencia) FROM registro_asistencia)
                  AND ra.id_registro % 3 = 0 THEN NULL
             ELSE (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'auxiliar') END,
        ra.estado,
        'WHATSAPP',
        a.telefono,
        CASE WHEN ra.estado = 'TARDANZA'
-            THEN 'I.E. N.° 14762: ' || e.nombres || ' ingresó con tardanza hoy '
+            THEN 'I.E. N.° 14762: ' || e.nombres || ' ingresó con tardanza el '
                  || TO_CHAR(ra.fecha_asistencia, 'DD/MM/YYYY') || ' a las '
                  || TO_CHAR(ra.capturado_en AT TIME ZONE 'America/Lima', 'HH24:MI') || '.'
-            ELSE 'I.E. N.° 14762: ' || e.nombres || ' no registró su ingreso hoy '
+            ELSE 'I.E. N.° 14762: ' || e.nombres || ' no registró su ingreso el '
                  || TO_CHAR(ra.fecha_asistencia, 'DD/MM/YYYY')
                  || '. Si faltó por un motivo justificado, acérquese a la dirección.' END,
-       CASE WHEN ra.id_registro % 10 = 0 THEN 'FALLIDA'
-            WHEN ra.fecha_asistencia = (SELECT MAX(fecha_asistencia) FROM registro_asistencia)
+       CASE WHEN e.id_estudiante <= 20 AND ra.id_registro % 10 = 0 THEN 'FALLIDA'
+            WHEN e.id_estudiante <= 20 AND ra.fecha_asistencia = (SELECT MAX(fecha_asistencia) FROM registro_asistencia)
                  AND ra.id_registro % 3 = 0 THEN 'PENDIENTE'
             ELSE 'ENVIADA' END,
-       CASE WHEN ra.id_registro % 10 = 0 THEN 3 ELSE 1 END,
+       CASE WHEN e.id_estudiante <= 20 AND ra.id_registro % 10 = 0 THEN 3 ELSE 1 END,
        ra.registrado_en,
-       CASE WHEN ra.id_registro % 10 = 0 THEN NULL
-            WHEN ra.fecha_asistencia = (SELECT MAX(fecha_asistencia) FROM registro_asistencia)
+       CASE WHEN e.id_estudiante <= 20 AND ra.id_registro % 10 = 0 THEN NULL
+            WHEN e.id_estudiante <= 20 AND ra.fecha_asistencia = (SELECT MAX(fecha_asistencia) FROM registro_asistencia)
                  AND ra.id_registro % 3 = 0 THEN NULL
             ELSE ra.registrado_en + INTERVAL '1 minute' END,
-       CASE WHEN ra.id_registro % 10 = 0 THEN 'Número no disponible en el proveedor' END
+       CASE WHEN e.id_estudiante <= 20 AND ra.id_registro % 10 = 0 THEN 'Número no disponible en el proveedor' END
 FROM registro_asistencia ra
 JOIN matricula m             ON m.id_matricula = ra.id_matricula
 JOIN estudiante e            ON e.id_estudiante = m.id_estudiante
@@ -475,7 +636,12 @@ JOIN estudiante e            ON e.id_estudiante = m.id_estudiante
 JOIN estudiante_apoderado ea ON ea.id_estudiante = e.id_estudiante
                             AND ea.es_principal AND ea.recibe_notificaciones AND ea.activo
 JOIN apoderado a             ON a.id_apoderado = ea.id_apoderado
-WHERE al.nivel IN ('PREVENTIVA', 'CRITICA');
+WHERE al.nivel IN ('PREVENTIVA', 'CRITICA')
+  -- Un solo aviso por estudiante, tipo y mes: el del nivel más alto
+  AND NOT (al.nivel = 'PREVENTIVA' AND EXISTS (
+      SELECT 1 FROM alerta c
+      WHERE c.id_matricula = al.id_matricula AND c.tipo = al.tipo
+        AND c.mes_referencia = al.mes_referencia AND c.nivel = 'CRITICA'));
 
 -- =====================================================
 -- 13. BITÁCORA DE AUDITORÍA (RF-12)
@@ -486,7 +652,7 @@ VALUES
 ((SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin'), 'LOGIN', 'usuario', NULL,
  '{"resultado": "exitoso"}', '192.168.1.10', TIMESTAMPTZ '2026-03-05 09:55:00-05'),
 ((SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin'), 'INSERT', 'credencial', NULL,
- '{"accion": "emisión masiva", "cantidad": 20}', '192.168.1.10', TIMESTAMPTZ '2026-03-05 10:00:00-05'),
+ '{"accion": "emisión masiva", "cantidad": 140}', '192.168.1.10', TIMESTAMPTZ '2026-03-05 10:00:00-05'),
 ((SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin'), 'UPDATE', 'credencial', 1,
  '{"estado_anterior": "ACTIVA", "estado_nuevo": "REVOCADA", "motivo": "Pérdida reportada por el apoderado"}',
  '192.168.1.10', TIMESTAMPTZ '2026-05-12 08:15:00-05'),

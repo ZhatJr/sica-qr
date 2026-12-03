@@ -194,7 +194,10 @@ el historial.
 **Requisitos:** Java 21 o superior, PostgreSQL y VS Code con *Extension Pack for Java*.
 
 1. **Base de datos.** En PostgreSQL, crear la base `sica_qr` y ejecutar en ella, en este orden,
-   `bd/01_SICA_QR_estructura.sql` (18 tablas) y `bd/02_SICA_QR_datos_prueba.sql` (datos ficticios).
+   `bd/01_SICA_QR_estructura.sql` (18 tablas) y `bd/02_SICA_QR_datos_prueba.sql` (datos ficticios:
+   140 estudiantes, cinco por sección, con diez días de asistencia). Para volver a empezar desde
+   cero, con la aplicación detenida, ejecutar `bd/00_SICA_QR_reiniciar.sql` (borra todo) y luego
+   01 y 02.
 2. **Contraseña.** Crear en la raíz del proyecto (junto a `pom.xml`) la carpeta `config` y,
    dentro, un archivo `application.properties` con una sola línea:
    `spring.datasource.password=TU_CONTRASENA`.
