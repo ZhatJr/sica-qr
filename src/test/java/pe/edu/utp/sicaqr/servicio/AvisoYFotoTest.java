@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Pruebas del enlace de WhatsApp de los avisos, del texto del estado en los reportes
- * y del reconocimiento del formato de la foto del estudiante.
+ * y del reconocimiento del formato de la foto y del documento de sustento.
  */
 class AvisoYFotoTest {
 
@@ -45,5 +45,16 @@ class AvisoYFotoTest {
         assertEquals("png", ServicioEstudiantesImpl.extensionImagen(png));
         assertNull(ServicioEstudiantesImpl.extensionImagen(pdf));
         assertNull(ServicioEstudiantesImpl.extensionImagen(new byte[0]));
+    }
+
+    @Test
+    @DisplayName("Sustento de la justificación: se acepta PDF, JPG o PNG; otro archivo, no")
+    void formatoDelDocumento() {
+        byte[] pdf = {'%', 'P', 'D', 'F', '-', '1', '.', '7'};
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0};
+        byte[] texto = {'H', 'o', 'l', 'a', ' ', 'm', 'u', 'n', 'd', 'o'};
+        assertEquals("pdf", ServicioSeguimientoImpl.extensionDocumento(pdf));
+        assertEquals("png", ServicioSeguimientoImpl.extensionDocumento(png));
+        assertNull(ServicioSeguimientoImpl.extensionDocumento(texto));
     }
 }

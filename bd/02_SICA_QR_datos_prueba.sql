@@ -334,21 +334,22 @@ FROM horas h;
 -- 10. JUSTIFICACIONES (RF-05, RF-06)
 -- =====================================================
 
--- El apoderado justifica en dirección y el administrador
--- registra la justificación ya aprobada
+-- El auxiliar registra la justificación con su sustento y queda
+-- PENDIENTE; la dirección o el tutor la aprueban o rechazan (CU-05, CU-06).
+-- Tres inasistencias ya aprobadas por la dirección:
 INSERT INTO justificacion (
     id_registro, id_usuario_registro, id_usuario_revisor, motivo,
     observacion, estado, presentada_en, revisada_en, comentario_revision
 )
 SELECT ra.id_registro,
-       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin'),
-       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'admin'),
-       CASE WHEN fila % 2 = 1 THEN 'Salud' ELSE 'Motivo familiar' END,
+       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'auxiliar'),
+       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'direccion'),
+       CASE WHEN fila % 2 = 1 THEN 'Salud (con certificado médico)' ELSE 'Fallecimiento o emergencia familiar' END,
        'Presentado por el apoderado en dirección',
        'APROBADA',
        ra.capturado_en + INTERVAL '1 day',
-       ra.capturado_en + INTERVAL '1 day',
-       'Aprobada por dirección'
+       ra.capturado_en + INTERVAL '1 day 2 hours',
+       NULL
 FROM (
     SELECT id_registro, capturado_en,
            ROW_NUMBER() OVER (ORDER BY fecha_asistencia, id_matricula) AS fila
@@ -356,6 +357,24 @@ FROM (
     WHERE estado = 'INASISTENCIA'
 ) ra
 WHERE fila <= 3;
+
+-- Dos tardanzas recientes pendientes de revisión (sin documento en los datos de prueba)
+INSERT INTO justificacion (
+    id_registro, id_usuario_registro, motivo, observacion, estado, presentada_en
+)
+SELECT ra.id_registro,
+       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'auxiliar'),
+       'Problema de transporte',
+       'El apoderado indica que la movilidad escolar se malogró',
+       'PENDIENTE',
+       ra.capturado_en + INTERVAL '2 hours'
+FROM (
+    SELECT id_registro, capturado_en,
+           ROW_NUMBER() OVER (ORDER BY fecha_asistencia DESC, id_matricula) AS fila
+    FROM registro_asistencia
+    WHERE estado = 'TARDANZA'
+) ra
+WHERE fila <= 2;
 
 -- =====================================================
 -- 11. ALERTAS POR ACUMULACIÓN (RF-08)

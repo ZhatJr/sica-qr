@@ -14,5 +14,9 @@ public record JustificacionDto(
         String estado,
         LocalDateTime presentadaEn,
         String revisor,
-        String observacion) {
+        String observacion,
+        String registradaPor,
+        boolean tieneDocumento,
+        LocalDateTime revisadaEn,
+        String comentarioRevision) {
 }

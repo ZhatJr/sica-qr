@@ -1,13 +1,16 @@
 package pe.edu.utp.sicaqr.servicio;
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.sicaqr.dto.AlertaDto;
+import pe.edu.utp.sicaqr.dto.DocumentoAdjunto;
 import pe.edu.utp.sicaqr.dto.EnvioPeticion;
 import pe.edu.utp.sicaqr.dto.JustificacionDto;
 import pe.edu.utp.sicaqr.dto.JustificacionPeticion;
 import pe.edu.utp.sicaqr.dto.NotificacionDto;
+import pe.edu.utp.sicaqr.dto.RevisionPeticion;
 import pe.edu.utp.sicaqr.dto.SeguimientoPeticion;
 import pe.edu.utp.sicaqr.dto.UsuarioSesion;
 import pe.edu.utp.sicaqr.modelo.Alerta;
@@ -28,7 +31,12 @@ import pe.edu.utp.sicaqr.repositorio.RegistroAsistenciaRepositorio;
 import pe.edu.utp.sicaqr.repositorio.UsuarioRepositorio;
 import pe.edu.utp.sicaqr.seguridad.AccesoDenegadoException;
 import pe.edu.utp.sicaqr.seguridad.ReglaNegocioException;
+import pe.edu.utp.sicaqr.seguridad.Roles;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,6 +49,9 @@ import java.util.Set;
 public class ServicioSeguimientoImpl implements ServicioSeguimiento {
 
     private static final Set<String> ESTADOS_ALERTA = Set.of("EN_ATENCION", "ATENDIDA");
+    private static final long TAMANIO_MAXIMO_DOCUMENTO = 5L * 1024 * 1024;
+    private static final Map<String, String> TIPOS_DOCUMENTO =
+            Map.of("pdf", "application/pdf", "jpg", "image/jpeg", "png", "image/png");
 
     private final JustificacionRepositorio justificacionRepositorio;
     private final AlertaRepositorio alertaRepositorio;
@@ -54,6 +65,7 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
     private final ServicioAlcance servicioAlcance;
     private final ServicioNotificacion servicioNotificacion;
     private final ServicioAuditoria auditoria;
+    private final Path directorioDocumentos;
 
     public ServicioSeguimientoImpl(JustificacionRepositorio justificacionRepositorio,
                                    AlertaRepositorio alertaRepositorio,
@@ -66,7 +78,8 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
                                    ServicioHorario servicioHorario,
                                    ServicioAlcance servicioAlcance,
                                    ServicioNotificacion servicioNotificacion,
-                                   ServicioAuditoria auditoria) {
+                                   ServicioAuditoria auditoria,
+                                   @Value("${sicaqr.justificaciones.directorio:justificaciones}") String directorioDocumentos) {
         this.justificacionRepositorio = justificacionRepositorio;
         this.alertaRepositorio = alertaRepositorio;
         this.notificacionRepositorio = notificacionRepositorio;
@@ -79,10 +92,11 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
         this.servicioAlcance = servicioAlcance;
         this.servicioNotificacion = servicioNotificacion;
         this.auditoria = auditoria;
+        this.directorioDocumentos = Path.of(directorioDocumentos);
     }
 
     // =====================================================
-    // JUSTIFICACIONES (RF-05)
+    // JUSTIFICACIONES (RF-05, RF-06)
     // =====================================================
 
     @Override
@@ -98,9 +112,20 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
 
     @Override
     @Transactional
-    public JustificacionDto registrarJustificacion(JustificacionPeticion p, UsuarioSesion administrador, String ip) {
+    public JustificacionDto registrarJustificacion(JustificacionPeticion p, byte[] documento,
+                                                   UsuarioSesion usuario, String ip) {
         if (p == null || StringUtils.isAnyBlank(p.dni(), p.motivo()) || p.fecha() == null) {
             throw new ReglaNegocioException("Indique el DNI del estudiante, la fecha y el motivo");
+        }
+        if (documento == null || documento.length == 0) {
+            throw new ReglaNegocioException("Adjunte el documento de sustento: una foto o el PDF");
+        }
+        if (documento.length > TAMANIO_MAXIMO_DOCUMENTO) {
+            throw new ReglaNegocioException("El documento no debe superar los 5 MB");
+        }
+        String extension = extensionDocumento(documento);
+        if (extension == null) {
+            throw new ReglaNegocioException("El documento debe ser una imagen JPG o PNG, o un PDF");
         }
         Estudiante estudiante = estudianteRepositorio.findByDni(p.dni().trim())
                 .orElseThrow(() -> new ReglaNegocioException("No se encontró un estudiante con ese DNI"));
@@ -117,7 +142,7 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
         }
         if (justificacionRepositorio.findFirstByRegistroAndEstadoIn(registro, List.of("PENDIENTE", "APROBADA"))
                 .isPresent()) {
-            throw new ReglaNegocioException("Esa fecha ya tiene una justificación registrada");
+            throw new ReglaNegocioException("Esa fecha ya tiene una justificación pendiente o aprobada");
         }
 
         Configuracion configuracion = servicioHorario.configuracionDe(periodo,
@@ -128,26 +153,99 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
                     + configuracion.getPlazoJustificacionDias() + " días después de la falta");
         }
 
-        LocalDateTime ahora = LocalDateTime.now();
         Justificacion j = new Justificacion();
         j.setRegistro(registro);
-        j.setUsuarioRegistro(usuarioRepositorio.getReferenceById(administrador.idUsuario()));
-        j.setUsuarioRevisor(usuarioRepositorio.getReferenceById(administrador.idUsuario()));
+        j.setUsuarioRegistro(usuarioRepositorio.getReferenceById(usuario.idUsuario()));
         j.setMotivo(StringUtils.left(p.motivo().trim(), 100));
         j.setObservacion(StringUtils.trimToNull(p.observacion()));
-        j.setEstado("APROBADA");
-        j.setPresentadaEn(ahora);
-        j.setRevisadaEn(ahora);
-        j.setComentarioRevision("Presentada por el apoderado y aprobada por dirección");
+        j.setEstado("PENDIENTE");
+        j.setPresentadaEn(LocalDateTime.now());
         justificacionRepositorio.save(j);
 
-        // Si el aviso de la falta aún no se envió, ya no hace falta enviarlo
-        servicioNotificacion.anularPendientes(registro);
+        // El documento se guarda fuera de la carpeta pública: puede contener datos de salud
+        String nombre = "justificacion-" + j.getIdJustificacion() + "." + extension;
+        try {
+            Files.createDirectories(directorioDocumentos);
+            Files.write(directorioDocumentos.resolve(nombre), documento);
+        } catch (IOException e) {
+            throw new UncheckedIOException("No se pudo guardar el documento de sustento", e);
+        }
+        j.setDocumentoUrl(nombre);
+        justificacionRepositorio.save(j);
 
-        auditoria.registrar(administrador.idUsuario(), "INSERT", "justificacion", j.getIdJustificacion(),
+        auditoria.registrar(usuario.idUsuario(), "INSERT", "justificacion", j.getIdJustificacion(),
                 Map.of("estudiante", estudiante.getCodigo(), "fecha", p.fecha().toString(),
                         "estado_asistencia", registro.getEstado(), "motivo", j.getMotivo()), ip);
         return aDto(j);
+    }
+
+    @Override
+    @Transactional
+    public JustificacionDto revisarJustificacion(Long idJustificacion, RevisionPeticion p,
+                                                 UsuarioSesion usuario, String ip) {
+        Justificacion j = justificacionRepositorio.findById(idJustificacion)
+                .orElseThrow(() -> new ReglaNegocioException("La justificación no existe"));
+        Long idSeccion = j.getRegistro().getMatricula().getSeccion().getIdSeccion();
+        // La dirección revisa todas; el docente, solo las de la sección de la que es tutor
+        if (Roles.DOCENTE.equals(usuario.rol()) && !servicioAlcance.esTutor(usuario, idSeccion)) {
+            throw new AccesoDenegadoException();
+        }
+        if (!"PENDIENTE".equals(j.getEstado())) {
+            throw new ReglaNegocioException("La justificación ya fue revisada");
+        }
+        if (p == null) {
+            throw new ReglaNegocioException("Indique si aprueba o rechaza la justificación");
+        }
+        if (!p.aprobar() && StringUtils.isBlank(p.comentario())) {
+            throw new ReglaNegocioException("Indique el motivo del rechazo");
+        }
+
+        j.setEstado(p.aprobar() ? "APROBADA" : "RECHAZADA");
+        j.setUsuarioRevisor(usuarioRepositorio.getReferenceById(usuario.idUsuario()));
+        j.setRevisadaEn(LocalDateTime.now());
+        j.setComentarioRevision(StringUtils.trimToNull(p.comentario()));
+        justificacionRepositorio.save(j);
+
+        if (p.aprobar()) {
+            // Si el aviso de la falta aún no se envió, ya no hace falta enviarlo
+            servicioNotificacion.anularPendientes(j.getRegistro());
+        }
+        auditoria.registrar(usuario.idUsuario(), "UPDATE", "justificacion", idJustificacion,
+                Map.of("estado_anterior", "PENDIENTE", "estado_nuevo", j.getEstado()), ip);
+        return aDto(j);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DocumentoAdjunto documentoJustificacion(Long idJustificacion, UsuarioSesion usuario) {
+        Justificacion j = justificacionRepositorio.findById(idJustificacion)
+                .orElseThrow(() -> new ReglaNegocioException("La justificación no existe"));
+        servicioAlcance.verificar(usuario, j.getRegistro().getMatricula().getSeccion().getIdSeccion());
+        if (j.getDocumentoUrl() == null) {
+            return null;
+        }
+        Path archivo = directorioDocumentos.resolve(Path.of(j.getDocumentoUrl()).getFileName());
+        try {
+            if (!Files.exists(archivo)) {
+                return null;
+            }
+            String extension = StringUtils.substringAfterLast(archivo.getFileName().toString(), ".");
+            return new DocumentoAdjunto(Files.readAllBytes(archivo),
+                    TIPOS_DOCUMENTO.getOrDefault(extension, "application/octet-stream"));
+        } catch (IOException e) {
+            throw new UncheckedIOException("No se pudo leer el documento de sustento", e);
+        }
+    }
+
+    /** Reconoce el formato por sus primeros bytes, no por el nombre del archivo. */
+    static String extensionDocumento(byte[] b) {
+        if (b == null || b.length < 4) {
+            return null;
+        }
+        if (b[0] == '%' && b[1] == 'P' && b[2] == 'D' && b[3] == 'F') {
+            return "pdf";
+        }
+        return ServicioEstudiantesImpl.extensionImagen(b);
     }
 
     // =====================================================
@@ -257,7 +355,11 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
                 j.getEstado(),
                 j.getPresentadaEn(),
                 Formato.nombre(j.getUsuarioRevisor()),
-                j.getObservacion());
+                j.getObservacion(),
+                Formato.nombre(j.getUsuarioRegistro()),
+                j.getDocumentoUrl() != null,
+                j.getRevisadaEn(),
+                j.getComentarioRevision());
     }
 
     private AlertaDto aDto(Alerta a) {

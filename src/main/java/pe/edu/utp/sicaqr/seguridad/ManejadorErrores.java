@@ -45,7 +45,7 @@ public class ManejadorErrores {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<MensajeError> archivoGrande(MaxUploadSizeExceededException e) {
-        return responder(HttpStatus.BAD_REQUEST, "El archivo no debe superar los 2 MB");
+        return responder(HttpStatus.BAD_REQUEST, "El archivo es demasiado grande: la foto no debe superar los 2 MB y el documento, los 5 MB");
     }
 
     /** Dos operaciones a la vez sobre el mismo dato (por ejemplo, dos tutores para una sección). */

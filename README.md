@@ -18,7 +18,7 @@ Docente: Mg. Ing. Richard Doann Asencios Vilchez
 | RF-02 | Clasificación automática con horario por nivel (inicial, primaria, secundaria) | Implementado |
 | RF-03 | Registro sin conexión, con corrección del reloj del celular | Implementado |
 | RF-04 | Consulta por sección y fechas, historial por alumno y panel con gráficos | Implementado |
-| RF-05 | Justificaciones: el apoderado justifica en dirección y el administrador la registra | Implementado |
+| RF-05, RF-06 | Justificaciones: el auxiliar las registra con su sustento y la dirección o el tutor las aprueban o rechazan | Implementado |
 | RF-06 | Avisos al apoderado por WhatsApp desde el número del colegio (enlace wa.me) | Implementado |
 | RF-07 | Reporte de asistencia en Excel | Implementado |
 | RF-08, RF-09 | Alertas por acumulación en el mes y su seguimiento | Implementado |
@@ -51,7 +51,7 @@ que llama a la API REST. El menú se arma según el rol de la sesión (TABLA 25 
 | V05 Consulta de asistencia | `consulta.html` | Todos | Filtros por sección, fechas y estado; Excel; corrección de registros (administrador) |
 | V05 Historial por alumno | `historial.html` | Todos | Calendario del mes y gráfico por mes de un estudiante |
 | V06 Avisos por WhatsApp | `notificaciones.html` | Administrador, Auxiliar | Cola de avisos con el mensaje listo para enviar y registro del resultado |
-| V07 Justificaciones | `justificaciones.html` | Administrador (registra), Docente, Dirección | Justificaciones aprobadas en dirección |
+| V07 Justificaciones | `justificaciones.html` | Auxiliar y Administrador (registran), Dirección y Tutor (revisan) | Registro con documento de sustento y bandeja de pendientes para aprobar o rechazar |
 | V08 Alertas | `alertas.html` | Docente, Dirección | Alertas del mes y su seguimiento |
 | V09 Usuarios | `usuarios.html` | Administrador | Cuentas, contraseña temporal, desbloqueo |
 | V10 Estudiantes | `estudiantes.html` | Administrador | Matrícula, apoderado, consentimiento, foto, retiro o traslado |
@@ -142,6 +142,7 @@ El servicio no escribe SQL: le pide los datos a la interfaz y Spring genera la c
 | Datos del menor sin autorización | No se registra al estudiante sin el consentimiento firmado del apoderado; hay aviso de privacidad |
 | Docente que ve otras secciones | El servidor filtra la asistencia, el historial y las alertas por las secciones asignadas |
 | Foto del estudiante | Se guarda fuera de la carpeta pública y solo la ven el administrador y el auxiliar |
+| Certificados médicos de las justificaciones | Se guardan fuera de la carpeta pública; el docente solo ve los de sus secciones |
 | Contraseña temporal | Las cuentas nuevas o restablecidas deben cambiarla al entrar (8+ caracteres, letras y números) |
 | Credencial perdida | Se revoca y deja de funcionar al instante |
 | SQL Injection | No se arma SQL con texto: los repositorios usan consultas con parámetros |
@@ -170,8 +171,9 @@ El servicio no escribe SQL: le pide los datos a la interfaz y Spring genera la c
 | GET | `/api/reportes/asistencia` | Administrador, Docente, Dirección | RF-07 |
 | GET | `/api/panel/resumen` · `/tendencia` · `/secciones` | Todos | RF-04 |
 | GET | `/api/secciones` | Todos | — |
-| GET | `/api/justificaciones` | Administrador, Docente, Dirección | RF-05 |
-| POST | `/api/justificaciones` | Administrador | RF-05 |
+| GET | `/api/justificaciones` · `/api/justificaciones/{id}/documento` | Todos (el docente, solo sus secciones) | RF-05 |
+| POST | `/api/justificaciones` (con el documento) | Auxiliar, Administrador | RF-05 |
+| PUT | `/api/justificaciones/{id}/revision` | Dirección, Tutor de la sección | RF-06 |
 | GET | `/api/alertas` | Docente, Dirección | RF-08 |
 | PUT | `/api/alertas/{id}/seguimiento` | Docente, Dirección | RF-09 |
 | GET | `/api/notificaciones` | Administrador, Auxiliar | RF-06 |
@@ -194,7 +196,8 @@ el historial.
    `spring.datasource.password=TU_CONTRASENA`.
    Spring Boot lo lee automáticamente. Git ignora la carpeta `config/`, así la
    contraseña real nunca se sube a GitHub. Las fotos de los estudiantes se guardan en la
-   carpeta `fotos/`, que tampoco se sube.
+   carpeta `fotos/` y los documentos de las justificaciones en `justificaciones/`; ninguna
+   de las dos se sube.
 3. **Ejecutar.** Abrir `SicaQrApplication.java` y hacer clic en **Run**. Esperar el mensaje
    `Started SicaQrApplication`.
 4. **Usar.** Abrir `http://localhost:8080` e iniciar sesión con un usuario de prueba.
@@ -226,7 +229,7 @@ mvn test
 | Unitaria | `CorreccionRelojTest` | La hora de un celular atrasado o adelantado se corrige; más de 10 minutos de diferencia queda para revisión |
 | Parametrizada | `EvaluadorAlertasTest` | Tabla de decisión de los niveles de alerta por tardanzas e inasistencias (incluye días seguidos) |
 | Parametrizada | `PoliticaClaveTest` | La clave temporal cumple la política; se rechazan claves cortas, solo letras o solo números |
-| Unitaria | `AvisoYFotoTest` | Enlace de WhatsApp con el 51 y el mensaje codificado; texto «justificada»; formato de la foto por sus bytes |
+| Unitaria | `AvisoYFotoTest` | Enlace de WhatsApp con el 51 y el mensaje codificado; texto «justificada»; formato de la foto y del documento de sustento por sus bytes |
 | Con dobles (Mockito) | `ServicioCierreDiarioTest` | La inasistencia automática solo se crea a quien no tiene registro, respeta la hora de corte de cada nivel, no se duplica y no se genera en feriados ni fines de semana |
 | Integración (MockMvc) | `PermisosPorRolTest` | Sin sesión 401; cada rol solo usa sus rutas (403 en las demás), con Spring Security activo |
 

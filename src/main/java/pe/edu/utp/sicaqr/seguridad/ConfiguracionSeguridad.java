@@ -73,10 +73,14 @@ public class ConfiguracionSeguridad {
                         // V05: reporte en Excel
                         .requestMatchers("/api/reportes/**")
                                 .hasAnyRole(Roles.ADMINISTRADOR, Roles.DOCENTE, Roles.DIRECCION)
-                        // V07: justificaciones; las registra el administrador con lo aprobado en dirección
-                        .requestMatchers(HttpMethod.POST, "/api/justificaciones").hasRole(Roles.ADMINISTRADOR)
-                        .requestMatchers(HttpMethod.GET, "/api/justificaciones")
-                                .hasAnyRole(Roles.ADMINISTRADOR, Roles.DOCENTE, Roles.DIRECCION)
+                        // V07: justificaciones (CU-05 y CU-06). El auxiliar o el administrador las registran;
+                        // la dirección o el tutor las aprueban o rechazan
+                        .requestMatchers(HttpMethod.POST, "/api/justificaciones")
+                                .hasAnyRole(Roles.ADMINISTRADOR, Roles.AUXILIAR)
+                        .requestMatchers(HttpMethod.PUT, "/api/justificaciones/*/revision")
+                                .hasAnyRole(Roles.DIRECCION, Roles.DOCENTE)
+                        .requestMatchers(HttpMethod.GET, "/api/justificaciones", "/api/justificaciones/*/documento")
+                                .hasAnyRole(Roles.ADMINISTRADOR, Roles.AUXILIAR, Roles.DOCENTE, Roles.DIRECCION)
                         // V08: alertas y su seguimiento
                         .requestMatchers("/api/alertas", "/api/alertas/**")
                                 .hasAnyRole(Roles.DOCENTE, Roles.DIRECCION)

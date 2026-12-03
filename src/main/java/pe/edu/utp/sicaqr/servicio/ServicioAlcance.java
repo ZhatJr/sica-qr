@@ -54,6 +54,18 @@ public class ServicioAlcance {
         return Optional.of(secciones);
     }
 
+    /** Indica si el usuario es el tutor de la sección en el año escolar activo. */
+    @Transactional(readOnly = true)
+    public boolean esTutor(UsuarioSesion usuario, Long idSeccion) {
+        return periodoRepositorio.findByEstado("ACTIVO")
+                .map(periodo -> asignacionRepositorio
+                        .findByUsuarioAndPeriodoAndActivoTrue(
+                                usuarioRepositorio.getReferenceById(usuario.idUsuario()), periodo)
+                        .stream()
+                        .anyMatch(a -> "TUTOR".equals(a.getTipo()) && a.getSeccion().getIdSeccion().equals(idSeccion)))
+                .orElse(false);
+    }
+
     /** Indica si el usuario puede consultar la sección. */
     public boolean puedeVer(UsuarioSesion usuario, Long idSeccion) {
         return seccionesPermitidas(usuario).map(s -> s.contains(idSeccion)).orElse(true);

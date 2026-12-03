@@ -25,3 +25,4 @@ config/
 bin/
 # ---------- Fotos de los estudiantes (datos personales) ----------
 fotos/
+justificaciones/

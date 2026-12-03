@@ -1,10 +1,12 @@
 package pe.edu.utp.sicaqr.servicio;
 
 import pe.edu.utp.sicaqr.dto.AlertaDto;
+import pe.edu.utp.sicaqr.dto.DocumentoAdjunto;
 import pe.edu.utp.sicaqr.dto.EnvioPeticion;
 import pe.edu.utp.sicaqr.dto.JustificacionDto;
 import pe.edu.utp.sicaqr.dto.JustificacionPeticion;
 import pe.edu.utp.sicaqr.dto.NotificacionDto;
+import pe.edu.utp.sicaqr.dto.RevisionPeticion;
 import pe.edu.utp.sicaqr.dto.SeguimientoPeticion;
 import pe.edu.utp.sicaqr.dto.UsuarioSesion;
 
@@ -19,10 +21,21 @@ public interface ServicioSeguimiento {
     List<JustificacionDto> listarJustificaciones(UsuarioSesion usuario);
 
     /**
-     * Registra una justificación ya aprobada por dirección (RF-05). La tardanza o inasistencia
-     * deja de contar para las alertas.
+     * Registra la justificación con su documento de sustento (RF-05, CU-05).
+     * Queda PENDIENTE hasta que la dirección o el tutor la revisen.
      */
-    JustificacionDto registrarJustificacion(JustificacionPeticion peticion, UsuarioSesion administrador, String ip);
+    JustificacionDto registrarJustificacion(JustificacionPeticion peticion, byte[] documento,
+                                            UsuarioSesion usuario, String ip);
+
+    /**
+     * Aprueba o rechaza una justificación pendiente (RF-06, CU-06). Solo la dirección o el tutor
+     * de la sección. Al aprobarla, la falta deja de contar para las alertas.
+     */
+    JustificacionDto revisarJustificacion(Long idJustificacion, RevisionPeticion peticion,
+                                          UsuarioSesion usuario, String ip);
+
+    /** Documento de sustento de la justificación; el docente solo ve los de sus secciones. */
+    DocumentoAdjunto documentoJustificacion(Long idJustificacion, UsuarioSesion usuario);
 
     List<AlertaDto> listarAlertas(UsuarioSesion usuario);
 

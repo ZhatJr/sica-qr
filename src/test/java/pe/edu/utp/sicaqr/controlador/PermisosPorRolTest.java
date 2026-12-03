@@ -6,10 +6,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import pe.edu.utp.sicaqr.dto.UsuarioSesion;
 import pe.edu.utp.sicaqr.seguridad.ConfiguracionSeguridad;
@@ -26,6 +28,7 @@ import java.util.List;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -118,18 +121,37 @@ class PermisosPorRolTest {
                 .andExpect(status().isOk());
     }
 
+    /** Formulario de justificación con su documento de sustento, como lo envía la pantalla V07. */
+    private static RequestBuilder justificacionDe(String rol) {
+        MockMultipartFile documento = new MockMultipartFile("documento", "certificado.pdf",
+                MediaType.APPLICATION_PDF_VALUE, "%PDF-1.7".getBytes());
+        return multipart("/api/justificaciones").file(documento)
+                .param("dni", "81234501").param("fecha", "2026-11-20").param("motivo", "Salud")
+                .with(sesion(rol));
+    }
+
     @Test
-    @DisplayName("Las justificaciones las registra el administrador; el docente solo las consulta")
-    void justificaciones() throws Exception {
-        String justificacion = "{\"dni\":\"81234501\",\"fecha\":\"2026-11-20\",\"motivo\":\"Salud\"}";
-        mvc.perform(post("/api/justificaciones").with(sesion("DOCENTE"))
-                        .contentType(MediaType.APPLICATION_JSON).content(justificacion))
-                .andExpect(status().isForbidden());
-        mvc.perform(get("/api/justificaciones").with(sesion("DOCENTE")))
+    @DisplayName("Las justificaciones las registran el auxiliar o el administrador (CU-05)")
+    void registroDeJustificaciones() throws Exception {
+        mvc.perform(justificacionDe("DOCENTE")).andExpect(status().isForbidden());
+        mvc.perform(justificacionDe("DIRECCION")).andExpect(status().isForbidden());
+        mvc.perform(justificacionDe("AUXILIAR")).andExpect(status().isCreated());
+        mvc.perform(justificacionDe("ADMINISTRADOR")).andExpect(status().isCreated());
+        mvc.perform(get("/api/justificaciones").with(sesion("DOCENTE"))).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("Las aprueban o rechazan la dirección o el tutor, no quien las registra (CU-06)")
+    void revisionDeJustificaciones() throws Exception {
+        String aprobar = "{\"aprobar\":true}";
+        for (String rol : List.of("ADMINISTRADOR", "AUXILIAR")) {
+            mvc.perform(put("/api/justificaciones/3/revision").with(sesion(rol))
+                            .contentType(MediaType.APPLICATION_JSON).content(aprobar))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(put("/api/justificaciones/3/revision").with(sesion("DIRECCION"))
+                        .contentType(MediaType.APPLICATION_JSON).content(aprobar))
                 .andExpect(status().isOk());
-        mvc.perform(post("/api/justificaciones").with(sesion("ADMINISTRADOR"))
-                        .contentType(MediaType.APPLICATION_JSON).content(justificacion))
-                .andExpect(status().isCreated());
     }
 
     @Test

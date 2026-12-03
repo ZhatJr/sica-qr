@@ -262,11 +262,29 @@ Content-Type: application/json
 
 { "esLaborable": false, "descripcion": "Inmaculada Concepción" }
 
-### 5.13 Justificación aprobada en dirección (cambie la fecha por un día con tardanza dentro del plazo de 3 días)
+### 5.13 Registrar una justificación con su documento: queda PENDIENTE (CU-05)
+# Cambie la fecha por un día con tardanza o inasistencia del estudiante, dentro del plazo de 3 días
 POST {{api}}/justificaciones
-Content-Type: application/json
+Content-Type: multipart/form-data; boundary=limite
 
-{ "dni": "81234501", "fecha": "{{$localDatetime 'YYYY-MM-DD' -1 d}}", "motivo": "Salud (con certificado médico)", "observacion": "Trajo certificado" }
+--limite
+Content-Disposition: form-data; name="dni"
+
+81234501
+--limite
+Content-Disposition: form-data; name="fecha"
+
+{{$localDatetime 'YYYY-MM-DD' -1 d}}
+--limite
+Content-Disposition: form-data; name="motivo"
+
+Salud (con certificado médico)
+--limite
+Content-Disposition: form-data; name="documento"; filename="sustento.png"
+Content-Type: image/png
+
+< ./src/main/resources/static/img/favicon.png
+--limite--
 
 ### 5.14 Corrección de un registro equivocado (queda en la auditoría)
 PUT {{api}}/asistencias/1
@@ -312,3 +330,40 @@ Content-Type: application/json
 
 ### 6.5 Error esperado: el auxiliar no entra a la administración -> 403
 GET {{api}}/admin/usuarios
+
+
+###############################################################################
+#  7. DIRECCIÓN · Revisión de justificaciones (RF-06, CU-06)
+###############################################################################
+
+### 7.1 Iniciar sesion como dirección
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "direccion", "clave": "direccion123" }
+
+### 7.2 Justificaciones de todo el colegio
+# @name bandeja
+GET {{api}}/justificaciones
+
+### 7.3 Rechazar la primera: el motivo es obligatorio
+PUT {{api}}/justificaciones/{{bandeja.response.body.$[0].idJustificacion}}/revision
+Content-Type: application/json
+
+{ "aprobar": false, "comentario": "El documento no corresponde a la fecha" }
+
+### 7.4 Error esperado: revisarla otra vez -> 400 (ya fue revisada)
+PUT {{api}}/justificaciones/{{bandeja.response.body.$[0].idJustificacion}}/revision
+Content-Type: application/json
+
+{ "aprobar": true }
+
+### 7.5 Error esperado: la dirección no registra justificaciones -> 403
+POST {{api}}/justificaciones
+Content-Type: multipart/form-data; boundary=limite
+
+--limite
+Content-Disposition: form-data; name="dni"
+
+81234501
+--limite--
