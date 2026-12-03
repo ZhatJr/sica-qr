@@ -489,6 +489,57 @@ SELECT
 FROM horas h;
 
 -- =====================================================
+-- 9.1 CASOS PARA LAS ALERTAS (RF-08)
+--     Cinco estudiantes acumulan tardanzas o faltas en el
+--     mes que más aparece entre los 10 días de historial
+-- =====================================================
+
+CREATE TEMP TABLE caso_alerta (codigo VARCHAR(20), estado VARCHAR(15), cantidad INT) ON COMMIT DROP;
+INSERT INTO caso_alerta VALUES
+('EST-2026-0003', 'TARDANZA',     5),
+('EST-2026-0007', 'TARDANZA',     3),
+('EST-2026-0012', 'INASISTENCIA', 3),
+('EST-2026-0019', 'INASISTENCIA', 5),
+('EST-2026-0027', 'INASISTENCIA', 4);
+
+CREATE TEMP TABLE registro_alerta ON COMMIT DROP AS
+WITH dias AS (
+    SELECT fecha FROM calendario_escolar
+    WHERE es_laborable AND fecha < CURRENT_DATE
+    ORDER BY fecha DESC LIMIT 10
+),
+mes AS (
+    SELECT DATE_TRUNC('month', fecha) AS m FROM dias
+    GROUP BY 1 ORDER BY COUNT(*) DESC, 1 DESC LIMIT 1
+),
+dia_alerta AS (
+    SELECT fecha, ROW_NUMBER() OVER (ORDER BY fecha) AS n
+    FROM dias WHERE DATE_TRUNC('month', fecha) = (SELECT m FROM mes)
+)
+SELECT ra.id_registro, ra.id_matricula, c.estado, d.fecha, d.n
+FROM caso_alerta c
+JOIN estudiante e           ON e.codigo = c.codigo
+JOIN matricula m            ON m.id_estudiante = e.id_estudiante
+JOIN dia_alerta d           ON d.n <= c.cantidad
+JOIN registro_asistencia ra ON ra.id_matricula = m.id_matricula AND ra.fecha_asistencia = d.fecha;
+
+-- Tardanzas entre 07:44 y 08:14; faltas que puso el cierre a las 09:00
+UPDATE registro_asistencia ra
+SET estado = r.estado,
+    capturado_en = CASE WHEN r.estado = 'TARDANZA'
+                        THEN (r.fecha + TIME '07:38' + r.n * INTERVAL '6 minutes') AT TIME ZONE 'America/Lima'
+                        ELSE (r.fecha + TIME '09:00') AT TIME ZONE 'America/Lima' END,
+    registrado_en = CASE WHEN r.estado = 'TARDANZA'
+                         THEN (r.fecha + TIME '07:38' + r.n * INTERVAL '6 minutes') AT TIME ZONE 'America/Lima' + INTERVAL '2 seconds'
+                         ELSE (r.fecha + TIME '09:15') AT TIME ZONE 'America/Lima' END,
+    metodo_registro = CASE WHEN r.estado = 'TARDANZA' THEN 'QR' ELSE 'AUTOMATICO' END,
+    origen_registro = 'EN_LINEA',
+    sincronizado_en = NULL,
+    observacion = CASE WHEN r.estado = 'INASISTENCIA' THEN 'Sin registro de ingreso a la hora de corte' END
+FROM registro_alerta r
+WHERE ra.id_registro = r.id_registro;
+
+-- =====================================================
 -- 10. JUSTIFICACIONES (RF-05, RF-06)
 -- =====================================================
 
@@ -513,6 +564,7 @@ FROM (
            ROW_NUMBER() OVER (ORDER BY fecha_asistencia, id_matricula) AS fila
     FROM registro_asistencia
     WHERE estado = 'INASISTENCIA'
+      AND id_matricula NOT IN (SELECT id_matricula FROM registro_alerta)
 ) ra
 WHERE fila <= 3;
 
@@ -531,6 +583,7 @@ FROM (
            ROW_NUMBER() OVER (ORDER BY fecha_asistencia DESC, id_matricula) AS fila
     FROM registro_asistencia
     WHERE estado = 'TARDANZA'
+      AND id_matricula NOT IN (SELECT id_matricula FROM registro_alerta)
 ) ra
 WHERE fila <= 2;
 
@@ -566,6 +619,22 @@ INSERT INTO alerta (id_matricula, tipo, nivel, cantidad_acumulada, mes_referenci
 SELECT c.id_matricula, c.tipo, n.nivel, n.minimo, c.mes, 'PENDIENTE', c.ultima
 FROM conteo c
 JOIN niveles n ON n.tipo = c.tipo AND c.cantidad >= n.minimo;
+
+-- Seguimiento: una alerta ya atendida por la tutora y otra en atención por la dirección
+UPDATE alerta al
+SET estado = 'ATENDIDA',
+    id_usuario_atencion = (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'docente2'),
+    observacion = 'Se conversó con la madre: el estudiante estuvo enfermo y traerá el certificado médico.',
+    atendida_en = al.generada_en + INTERVAL '1 day'
+FROM matricula m JOIN estudiante e ON e.id_estudiante = m.id_estudiante
+WHERE al.id_matricula = m.id_matricula AND e.codigo = 'EST-2026-0012';
+
+UPDATE alerta al
+SET estado = 'EN_ATENCION',
+    id_usuario_atencion = (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'direccion'),
+    observacion = 'Se citó al apoderado a la dirección para conversar sobre las faltas.'
+FROM matricula m JOIN estudiante e ON e.id_estudiante = m.id_estudiante
+WHERE al.id_matricula = m.id_matricula AND e.codigo = 'EST-2026-0027';
 
 -- =====================================================
 -- 12. NOTIFICACIONES AL APODERADO (RF-09)
@@ -615,21 +684,35 @@ JOIN estudiante_apoderado ea ON ea.id_estudiante = e.id_estudiante
 JOIN apoderado a             ON a.id_apoderado = ea.id_apoderado
 WHERE ra.estado IN ('TARDANZA', 'INASISTENCIA');
 
+-- Los avisos de los casos de alerta (9.1) figuran como enviados
+UPDATE notificacion
+SET estado = 'ENVIADA',
+    numero_intentos = 1,
+    id_usuario_envio = (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'auxiliar'),
+    enviada_en = creada_en + INTERVAL '1 minute',
+    detalle_error = NULL
+WHERE id_registro IN (SELECT id_registro FROM registro_alerta)
+  AND estado <> 'ENVIADA';
+
 -- Aviso por WhatsApp de las alertas preventivas y críticas,
--- pendientes de envío
+-- ya enviado por el auxiliar
 INSERT INTO notificacion (
-    id_alerta, id_apoderado, tipo, canal, destino, mensaje, estado, creada_en
+    id_alerta, id_apoderado, id_usuario_envio, tipo, canal, destino, mensaje,
+    estado, numero_intentos, creada_en, enviada_en
 )
 SELECT al.id_alerta,
        a.id_apoderado,
+       (SELECT id_usuario FROM usuario WHERE nombre_usuario = 'auxiliar'),
        'ALERTA',
        'WHATSAPP',
        a.telefono,
        'I.E. N.° 14762: ' || e.nombres || ' acumula ' || al.cantidad_acumulada || ' '
            || LOWER(al.tipo) || ' sin justificar en el mes. '
            || 'Por favor, acérquese a la institución para conversar con el tutor.',
-       'PENDIENTE',
-       al.generada_en
+       'ENVIADA',
+       1,
+       al.generada_en,
+       al.generada_en + INTERVAL '5 minutes'
 FROM alerta al
 JOIN matricula m             ON m.id_matricula = al.id_matricula
 JOIN estudiante e            ON e.id_estudiante = m.id_estudiante
