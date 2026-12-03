@@ -10,6 +10,8 @@ const CLAVE_COLA = 'sicaqr-cola-registros';
 let lector = null;          // lector de QR con la camara (libreria html5-qrcode)
 let ultimoTexto = '';
 let ultimoMomento = 0;
+let audio = null;           // sonido del resultado; el celular lo habilita al primer toque
+let temporizadorAviso = null;
 
 async function iniciar() {
   await iniciarPagina('registro');
@@ -19,6 +21,9 @@ async function iniciar() {
 
   document.querySelectorAll('.pestanas button').forEach(boton =>
     boton.addEventListener('click', () => cambiarPestana(boton.dataset.pestana)));
+
+  // El navegador del celular solo permite sonido después de que el usuario toca la pantalla
+  ['click', 'touchend'].forEach(evento => document.addEventListener(evento, prepararSonido));
 
   document.getElementById('boton-camara').addEventListener('click', activarCamara);
   document.getElementById('boton-detener').addEventListener('click', detenerCamara);
@@ -83,6 +88,8 @@ async function activarCamara() {
       () => { /* cuadro sin QR: se ignora */ });
     document.getElementById('boton-camara').disabled = true;
     document.getElementById('boton-detener').disabled = false;
+    // En el celular el menú queda arriba: se centra la cámara en la pantalla
+    contenedor.scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (error) {
     lector = null;
     contenedor.textContent = 'No se pudo acceder a la cámara';
@@ -180,8 +187,31 @@ function mostrarResultado(r) {
     <p class="seccion">${esc(r.seccion)} · ${esc(r.codigo)}</p>
     <p class="estado-grande">${esc(TEXTO_ESTADO[r.estado] || r.estado)} · ${esc(r.hora)}</p>
     <p class="detalle-msg">${esc(r.mensaje)}${r.metodo === 'MANUAL' ? ' · registro manual' : ''}</p>`;
+  const foto = r.fotoUrl
+    ? `<img class="foto-aviso" src="${esc(r.fotoUrl)}" alt="">`
+    : `<div class="foto-aviso">${esc(document.getElementById('foto-resultado').textContent)}</div>`;
+  mostrarAvisoLectura(r.estado, foto, `${TEXTO_ESTADO[r.estado] || r.estado} · ${r.hora}`,
+    `${r.nombreCompleto} · ${r.seccion}`);
   senal(r.estado === 'PUNTUAL' ? 'ok' : 'atencion');
   actualizarContador();
+}
+
+/* Aviso fijo sobre la pantalla: se ve sin bajar la página mientras se escanea */
+function mostrarAvisoLectura(clase, foto, titulo, detalle) {
+  const aviso = document.getElementById('aviso-lectura');
+  aviso.className = 'aviso-lectura ' + clase;
+  aviso.innerHTML = `${foto}<div><strong>${esc(titulo)}</strong><span>${esc(detalle)}</span></div>`;
+  aviso.hidden = false;
+  const camara = document.getElementById('lector');
+  const quitarDestello = () => [...camara.classList].filter(c => c.startsWith('destello-'))
+    .forEach(c => camara.classList.remove(c));
+  quitarDestello();
+  camara.classList.add('destello-' + clase);
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => {
+    aviso.hidden = true;
+    quitarDestello();
+  }, 4000);
 }
 
 /* Foto del estudiante (si tiene) o sus iniciales */
@@ -196,18 +226,42 @@ function mostrarFoto(r) {
   }
 }
 
-/* Sonido y vibración breves: el auxiliar sabe el resultado sin mirar la pantalla */
-function senal(tipo) {
+/* Habilita el sonido con el primer toque del usuario (requisito del navegador) */
+function prepararSonido() {
   try {
-    if (navigator.vibrate) navigator.vibrate(tipo === 'ok' ? 80 : [120, 80, 120]);
-    const audio = new (window.AudioContext || window.webkitAudioContext)();
-    const tono = audio.createOscillator();
-    const volumen = audio.createGain();
-    tono.frequency.value = tipo === 'ok' ? 880 : 440;
-    volumen.gain.value = 0.08;
-    tono.connect(volumen).connect(audio.destination);
-    tono.start();
-    tono.stop(audio.currentTime + (tipo === 'ok' ? 0.12 : 0.3));
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+  } catch (e) { /* sin audio disponible */ }
+}
+
+/* Sonido y vibración: el auxiliar sabe el resultado sin mirar la pantalla.
+   ok: un pitido agudo · atencion: dos pitidos · error: un tono grave y largo */
+const SENALES = {
+  ok:       { tonos: [[1000, 0, 0.12]],                  vibracion: 120 },
+  atencion: { tonos: [[700, 0, 0.12], [700, 0.18, 0.12]], vibracion: [150, 80, 150] },
+  error:    { tonos: [[280, 0, 0.45]],                   vibracion: [300, 100, 300] }
+};
+
+function senal(tipo) {
+  const s = SENALES[tipo];
+  try {
+    if (navigator.vibrate) navigator.vibrate(s.vibracion);
+  } catch (e) { /* sin vibración (por ejemplo, iPhone) */ }
+  try {
+    prepararSonido();
+    if (!audio) return;
+    const inicio = audio.currentTime + 0.02;
+    s.tonos.forEach(([frecuencia, desde, duracion]) => {
+      const tono = audio.createOscillator();
+      const volumen = audio.createGain();
+      tono.type = 'square';
+      tono.frequency.value = frecuencia;
+      volumen.gain.setValueAtTime(0.18, inicio + desde);
+      volumen.gain.setValueAtTime(0, inicio + desde + duracion);
+      tono.connect(volumen).connect(audio.destination);
+      tono.start(inicio + desde);
+      tono.stop(inicio + desde + duracion + 0.02);
+    });
   } catch (e) { /* sin audio disponible */ }
 }
 
@@ -219,6 +273,7 @@ function mostrarError(texto) {
   caja.querySelector('.verificacion-datos').innerHTML = `
     <p class="nombre">No se registró</p>
     <p class="detalle-msg" style="color:var(--falta)">${esc(texto)}</p>`;
+  mostrarAvisoLectura('error', '<div class="foto-aviso">!</div>', 'No se registró', texto);
   senal('error');
 }
 
@@ -230,6 +285,9 @@ function mostrarPendiente(peticion) {
     <p class="seccion">Leído a las ${peticion.capturadoEn.substring(11, 16)}</p>
     <span class="estado pendiente-chip">Pendiente de envío</span>
     <p class="detalle-msg">Se enviará solo cuando vuelva la conexión, con esta misma hora.</p>`;
+  mostrarAvisoLectura('pendiente', '<div class="foto-aviso">⏳</div>', 'Guardado sin conexión',
+    `Leído a las ${peticion.capturadoEn.substring(11, 16)} · se enviará solo`);
+  senal('atencion');
 }
 
 async function cargarRegistradosHoy() {

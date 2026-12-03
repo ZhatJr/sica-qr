@@ -11,10 +11,14 @@ let estudiantes = [];
 
 async function iniciar() {
   await iniciarPagina('anio-escolar');
-  secciones = await api('/secciones');
-  const opciones = secciones.map(s => `<option value="${s.idSeccion}">${esc(s.etiqueta)}</option>`).join('');
-  document.getElementById('seccion-origen').innerHTML = '<option value="">Seleccione</option>' + opciones;
-  document.getElementById('seccion-destino').innerHTML = opciones;
+  // Cantidad de matriculados por sección: los estudiantes vienen de la pantalla Estudiantes
+  const [listaSecciones, matriculados] = await Promise.all([api('/secciones'), api('/admin/estudiantes')]);
+  secciones = listaSecciones;
+  const cantidad = id => matriculados.filter(e => e.idSeccion === id && e.estadoMatricula === 'ACTIVA').length;
+  document.getElementById('seccion-origen').innerHTML = '<option value="">Seleccione</option>' +
+    secciones.map(s => `<option value="${s.idSeccion}">${esc(s.etiqueta)} · ${cantidad(s.idSeccion) || 'sin'} estudiantes</option>`).join('');
+  document.getElementById('seccion-destino').innerHTML =
+    secciones.map(s => `<option value="${s.idSeccion}">${esc(s.etiqueta)}</option>`).join('');
 
   document.getElementById('boton-planificar').addEventListener('click', abrirPlanificar);
   document.getElementById('form-planificar').addEventListener('submit', planificar);
@@ -95,7 +99,10 @@ async function cargarPromocion() {
     return;
   }
   const destino = sugerirDestino(idOrigen);
-  if (destino) document.getElementById('seccion-destino').value = destino.idSeccion;
+  // 5.° de secundaria no tiene grado siguiente: sus estudiantes egresan. Se propone la misma
+  // sección (solo para quien repite) y nadie queda marcado de antemano
+  document.getElementById('seccion-destino').value = destino ? destino.idSeccion : idOrigen;
+  document.getElementById('aviso-egreso').hidden = !!destino;
 
   try {
     estudiantes = await api(`/admin/periodos/${planificado.idPeriodo}/promocion?idSeccionOrigen=${idOrigen}`);
@@ -104,11 +111,11 @@ async function cargarPromocion() {
     return;
   }
   cuerpo.innerHTML = estudiantes.length ? estudiantes.map(e => `<tr class="${e.seccionNueva ? 'inactivo' : ''}">
-    <td><input type="checkbox" value="${e.idEstudiante}" ${e.seccionNueva ? 'disabled' : 'checked'} aria-label="Seleccionar"></td>
+    <td><input type="checkbox" value="${e.idEstudiante}" ${e.seccionNueva ? 'disabled' : destino ? 'checked' : ''} aria-label="Seleccionar"></td>
     <td>${esc(e.estudiante)}</td><td>${esc(e.codigo)}</td>
     <td>${e.seccionNueva ? esc(e.seccionNueva) : '<span class="canal">sin matrícula</span>'}</td></tr>`).join('')
     : filaVacia(4, 'La sección no tiene estudiantes matriculados.');
-  document.getElementById('marcar-todos').checked = estudiantes.some(e => !e.seccionNueva);
+  document.getElementById('marcar-todos').checked = !!destino && estudiantes.some(e => !e.seccionNueva);
   actualizarBoton();
 }
 

@@ -18,8 +18,13 @@ const ATAJOS = [
     } },
   { pagina: 'consulta', icono: 'tabla', titulo: 'Consulta de asistencia', texto: 'Buscar por sección y fechas, y descargar en Excel', roles: TODOS },
   { pagina: 'historial', icono: 'reloj', titulo: 'Historial por alumno', texto: 'Asistencia del año de un estudiante', roles: TODOS },
-  { pagina: 'justificaciones', icono: 'documento', titulo: 'Justificaciones', roles: ['ADMINISTRADOR'],
-    texto: 'Registrar las justificaciones aprobadas en dirección' },
+  { pagina: 'justificaciones', icono: 'documento', titulo: 'Justificaciones', roles: ['ADMINISTRADOR', 'AUXILIAR'],
+    texto: 'Registrar la justificación que trae el apoderado' },
+  { pagina: 'justificaciones', icono: 'documento', titulo: 'Justificaciones', roles: ['DOCENTE', 'DIRECCION'],
+    contar: async () => {
+      const pendientes = (await api('/justificaciones')).filter(j => j.estado === 'PENDIENTE').length;
+      return pendientes ? `${pendientes} por revisar` : 'No hay justificaciones por revisar';
+    } },
   { pagina: 'alertas', icono: 'alerta', titulo: 'Alertas', roles: ['DOCENTE', 'DIRECCION'],
     contar: async () => {
       const lista = await api('/alertas');

@@ -139,6 +139,10 @@ p { margin: 0; }
   color: #c3d2d3;
   display: flex;
   flex-direction: column;
+  /* Fijo en la PC: no se va al bajar la página; si el menú es largo, se desplaza solo la lista */
+  position: sticky;
+  top: 0;
+  height: 100vh;
 }
 .menu-marca {
   display: flex;
@@ -150,7 +154,7 @@ p { margin: 0; }
 }
 .menu-marca .logo-qr span { background: #3fbfae; }
 .menu-marca .logo-qr span:nth-child(4) { background: transparent; border-color: #3fbfae; }
-.menu nav { padding: 12px 0; flex: 1; }
+.menu nav { padding: 12px 0; flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #3d5961 transparent; }
 .menu nav a {
   display: block;
   padding: 10px 18px;
@@ -539,8 +543,8 @@ p { margin: 0; }
 /* ---------- Pantallas angostas ---------- */
 @media (max-width: 900px) {
   .app { flex-direction: column; }
-  .menu { width: 100%; }
-  .menu nav { display: flex; flex-wrap: wrap; }
+  .menu { width: 100%; position: static; height: auto; }
+  .menu nav { display: flex; flex-wrap: wrap; overflow: visible; }
   .resumen { grid-template-columns: repeat(2, 1fr); }
   .dos-columnas, .dos-tercios, .registro { grid-template-columns: 1fr; }
   .credencial-vista { position: static; }
@@ -782,6 +786,32 @@ dialog.modal::backdrop { background: rgba(14, 30, 22, .45); }
 .escaneo.TARDANZA .estado-grande { color: var(--tardanza); }
 .escaneo.INASISTENCIA, .escaneo.error { border-color: var(--falta); background: #fbefef; }
 .escaneo.INASISTENCIA .estado-grande, .escaneo.error .estado-grande { color: var(--falta); }
+/* Botones para aprobar o rechazar una justificación (V07) */
+.acciones-revision { margin-top: 16px; }
+
+/* Aviso fijo de cada lectura: se ve sin bajar la página mientras se escanea */
+.aviso-lectura {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 50;
+  width: min(460px, calc(100% - 24px)); display: grid; grid-template-columns: 56px 1fr; gap: 12px;
+  align-items: center; padding: 12px 16px; border-radius: 14px; color: #fff;
+  box-shadow: 0 10px 28px rgba(23, 38, 43, .28); animation: aparecer-aviso .18s ease-out;
+}
+.aviso-lectura .foto-aviso {
+  width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: rgba(255, 255, 255, .22);
+  display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700;
+}
+.aviso-lectura strong { display: block; font-size: 21px; line-height: 1.2; }
+.aviso-lectura span { display: block; font-size: 14px; opacity: .95; }
+.aviso-lectura.PUNTUAL { background: var(--puntual); }
+.aviso-lectura.TARDANZA { background: var(--tardanza); }
+.aviso-lectura.INASISTENCIA, .aviso-lectura.error { background: var(--falta); }
+.aviso-lectura.pendiente { background: var(--sin-red); }
+@keyframes aparecer-aviso { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+#lector { transition: box-shadow .15s; }
+#lector.destello-PUNTUAL { box-shadow: 0 0 0 5px var(--puntual); }
+#lector.destello-TARDANZA { box-shadow: 0 0 0 5px var(--tardanza); }
+#lector.destello-INASISTENCIA, #lector.destello-error { box-shadow: 0 0 0 5px var(--falta); }
+#lector.destello-pendiente { box-shadow: 0 0 0 5px var(--sin-red); }
 .contador-dia { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--tinta-suave); margin-bottom: 12px; }
 .contador-dia strong { font-size: 26px; color: var(--tinta); }
 .barra-progreso { height: 8px; background: #e3ebe6; border-radius: 4px; overflow: hidden; margin-bottom: 14px; }

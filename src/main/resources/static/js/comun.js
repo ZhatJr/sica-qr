@@ -15,7 +15,7 @@ const MENU = [
   { pagina: 'consulta',        texto: 'Consulta de asistencia', icono: 'tabla',      roles: TODOS },
   { pagina: 'historial',       texto: 'Historial por alumno',   icono: 'reloj',      roles: TODOS },
   { pagina: 'notificaciones',  texto: 'Avisos por WhatsApp',    icono: 'mensaje',    roles: ['ADMINISTRADOR', 'AUXILIAR'] },
-  { pagina: 'justificaciones', texto: 'Justificaciones',        icono: 'documento',  roles: ['ADMINISTRADOR', 'DOCENTE', 'DIRECCION'] },
+  { pagina: 'justificaciones', texto: 'Justificaciones',        icono: 'documento',  roles: TODOS },
   { pagina: 'alertas',         texto: 'Alertas',                icono: 'alerta',     roles: ['DOCENTE', 'DIRECCION'] },
   { grupo: 'Administración',                                                         roles: ['ADMINISTRADOR'] },
   { pagina: 'estudiantes',     texto: 'Estudiantes',            icono: 'estudiante', roles: ['ADMINISTRADOR'] },
