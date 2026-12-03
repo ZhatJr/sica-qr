@@ -61,7 +61,21 @@
             <input id="observacion" type="text" maxlength="250" placeholder="Ej.: olvidó su credencial en casa">
           </div>
           <div class="fila-botones">
-            <button class="boton-principal" id="boton-dni">Registrar ingreso</button>
+            <button class="boton-principal" id="boton-dni">Buscar estudiante</button>
+          </div>
+          <!-- Paso 2: verificar la foto y confirmar (RF-10) -->
+          <div class="verificacion-dni" id="verificacion-dni" hidden>
+            <div class="foto-vista foto-dni"><span id="dni-iniciales"></span><img id="dni-imagen" alt="" hidden></div>
+            <div class="verificacion-dni-datos">
+              <strong id="dni-nombre"></strong>
+              <span class="canal" id="dni-datos"></span>
+              <span class="marca marca-alerta" id="dni-aviso" hidden></span>
+              <span class="canal">Compruebe que la foto corresponde al estudiante.</span>
+              <div class="fila-botones">
+                <button class="boton-principal" id="boton-confirmar-dni">Confirmar ingreso</button>
+                <button class="boton-secundario" id="boton-cancelar-dni">Cancelar</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>

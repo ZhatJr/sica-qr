@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SICA-QR · Monitoreo</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div class="app">
+  <aside class="menu" id="menu"></aside>
+
+  <!-- V15 · Monitoreo del sistema -->
+  <main class="contenido">
+    <header class="cabecera">
+      <div>
+        <h1>Monitoreo del sistema</h1>
+        <p id="subtitulo">Rendimiento, salud y uso de SICA-QR, medidos cada minuto.</p>
+      </div>
+      <span class="pastilla-conexion" id="conexion">Conectado</span>
+    </header>
+
+    <div class="estado-sistema" id="estado-sistema">
+      <span class="estado-punto"></span>
+      <div>
+        <strong id="estado-texto">Consultando…</strong>
+        <span id="estado-detalle"></span>
+      </div>
+      <label class="casilla actualizar-solo"><input type="checkbox" id="auto" checked> Actualizar cada 15 s</label>
+      <button class="boton-secundario boton-chico" id="boton-actualizar">Actualizar</button>
+    </div>
+
+    <h2 class="titulo-kpi">Rendimiento</h2>
+    <div class="kpis" id="kpi-rendimiento"></div>
+    <h2 class="titulo-kpi">Salud del sistema</h2>
+    <div class="kpis" id="kpi-salud"></div>
+    <h2 class="titulo-kpi">Servicio en el colegio</h2>
+    <div class="kpis" id="kpi-servicio"></div>
+
+    <div class="graficos dos-iguales">
+      <div class="panel-grafico">
+        <h2>Transacciones por minuto</h2>
+        <p class="lead">Peticiones a la API en cada minuto de la última hora.</p>
+        <div class="lienzo"><canvas id="grafico-peticiones" aria-label="Transacciones por minuto"></canvas></div>
+      </div>
+      <div class="panel-grafico">
+        <h2>Tiempo de respuesta</h2>
+        <p class="lead">Media y percentil 95 de cada minuto, en milisegundos.</p>
+        <div class="lienzo"><canvas id="grafico-respuesta" aria-label="Tiempo de respuesta"></canvas></div>
+      </div>
+    </div>
+    <div class="graficos dos-iguales">
+      <div class="panel-grafico">
+        <h2>Uso de CPU y memoria</h2>
+        <p class="lead">Porcentaje usado por SICA-QR en cada minuto.</p>
+        <div class="lienzo"><canvas id="grafico-recursos" aria-label="Uso de CPU y memoria"></canvas></div>
+      </div>
+      <div class="panel-grafico">
+        <h2>Usuarios conectados</h2>
+        <p class="lead">Sesiones activas en cada minuto.</p>
+        <div class="lienzo"><canvas id="grafico-sesiones" aria-label="Usuarios conectados"></canvas></div>
+      </div>
+    </div>
+
+    <div class="bloque" id="bloque-pruebas" hidden>
+      <h2>Pruebas del monitoreo</h2>
+      <p class="leyenda">Escriben un mensaje de prueba en el log (consola, <code>logs/sicaqr.log</code>,
+        <code>logs/sicaqr.json</code> y, si es WARN o ERROR, <code>logs/errores.log</code>). El de nivel ERROR
+        aparece en el indicador «Errores en el log».</p>
+      <div class="fila-botones">
+        <button class="boton-secundario" data-nivel="INFO">Generar log INFO</button>
+        <button class="boton-secundario" data-nivel="WARN">Generar log WARN</button>
+        <button class="boton-secundario" data-nivel="ERROR">Generar log ERROR</button>
+      </div>
+      <p class="leyenda">Métricas técnicas (Spring Boot Actuator):
+        <a href="/actuator/health" target="_blank" rel="noopener">estado de salud</a> ·
+        <a href="/actuator/prometheus" target="_blank" rel="noopener">métricas para Prometheus</a> ·
+        <a href="/actuator/info" target="_blank" rel="noopener">información del sistema</a> ·
+        <a href="/actuator/metrics" target="_blank" rel="noopener">lista de métricas</a></p>
+    </div>
+
+    <div class="bloque" id="bloque-mantenimiento" hidden>
+      <h2>Mantenimiento preventivo</h2>
+      <p class="leyenda">Se ejecuta solo cada madrugada (2:30 a. m.): anula los avisos de WhatsApp con más de 7 días sin
+        enviarse, actualiza las estadísticas de la base de datos y mide el espacio usado. Los respaldos se hacen con los
+        scripts de la carpeta <code>scripts/</code> (MANTENIMIENTO.md).</p>
+      <p id="mantenimiento-ultimo" class="leyenda">Aún no se ha ejecutado desde que se inició el sistema.</p>
+      <div class="fila-botones"><button class="boton-secundario" id="boton-mantenimiento">Ejecutar mantenimiento ahora</button></div>
+    </div>
+
+    <div class="bloque">
+      <h2>Últimas mediciones</h2>
+      <div class="envoltura-tabla">
+        <table class="tabla compacta">
+          <thead><tr><th>Hora</th><th>CPU</th><th>Memoria</th><th>Peticiones</th><th>Errores 5xx</th>
+            <th>Media</th><th>P95</th><th>Usuarios</th><th>Base de datos</th></tr></thead>
+          <tbody id="filas"></tbody>
+        </table>
+      </div>
+      <p class="leyenda">Se guardan las mediciones de las últimas 24 horas mientras el sistema está encendido.
+        Las metas de cada indicador se explican en el plan de monitoreo (MONITOREO.md).</p>
+    </div>
+  </main>
+</div>
+
+<script src="js/vendor/chart.umd.min.js"></script>
+<script src="js/comun.js"></script>
+<script src="js/monitoreo.js"></script>
+</body>
+</html>

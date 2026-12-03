@@ -8,6 +8,7 @@ import pe.edu.utp.sicaqr.dto.FilaAsistencia;
 import pe.edu.utp.sicaqr.dto.RegistroDniPeticion;
 import pe.edu.utp.sicaqr.dto.RegistroQrPeticion;
 import pe.edu.utp.sicaqr.dto.ResultadoRegistro;
+import pe.edu.utp.sicaqr.dto.VerificacionDniDto;
 import pe.edu.utp.sicaqr.dto.ResumenDia;
 import pe.edu.utp.sicaqr.dto.SeccionDto;
 import pe.edu.utp.sicaqr.dto.UsuarioSesion;
@@ -143,6 +144,33 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
 
         return registrar(estudiante, null, null, UUID.randomUUID(), "MANUAL",
                 StringUtils.left(observacion, 250), usuario, ip);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public VerificacionDniDto verificarDni(String dniEscrito) {
+        String dni = StringUtils.trimToEmpty(dniEscrito);
+        if (dni.length() != 8 || !StringUtils.isNumeric(dni)) {
+            throw new ReglaNegocioException("El DNI debe tener 8 dígitos");
+        }
+        Estudiante estudiante = estudianteRepositorio.findByDni(dni)
+                .orElseThrow(() -> new ReglaNegocioException("No se encontró un estudiante con ese DNI"));
+        PeriodoAcademico periodo = periodoRepositorio.findByEstado("ACTIVO")
+                .orElseThrow(() -> new ReglaNegocioException("No hay un año escolar activo"));
+        Matricula matricula = matriculaRepositorio.findByEstudianteAndPeriodoAndEstado(estudiante, periodo, "ACTIVA")
+                .orElseThrow(() -> new ReglaNegocioException(
+                        Formato.nombre(estudiante) + " no tiene matrícula activa en el año escolar"));
+
+        String registroHoy = registroRepositorio.findByMatriculaAndFechaAsistencia(matricula, LocalDate.now())
+                .filter(r -> !"AUTOMATICO".equals(r.getMetodoRegistro()) || r.getIngresoTardioEn() != null)
+                .map(r -> "Ya registró su ingreso hoy a las "
+                        + Formato.hora(r.getIngresoTardioEn() != null ? r.getIngresoTardioEn() : r.getCapturadoEn()))
+                .orElse(null);
+
+        return new VerificacionDniDto(dni, estudiante.getCodigo(), Formato.nombre(estudiante),
+                Formato.seccion(matricula.getSeccion()),
+                estudiante.getFotoUrl() == null ? null : "/api/estudiantes/" + estudiante.getIdEstudiante() + "/foto",
+                registroHoy);
     }
 
     /** Pasos comunes al registro por QR y por DNI. */

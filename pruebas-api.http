@@ -93,7 +93,10 @@ Content-Type: application/json
 
 { "token": "https://www.google.com" }
 
-### 2.7 Contingencia: el estudiante olvido su credencial, se registra por DNI (RF-10)
+### 2.7a Contingencia (RF-10): primero se busca por DNI para comprobar la foto y los datos
+GET {{api}}/asistencias/dni/{{estudiantes.response.body.$[2].dni}}
+
+### 2.7 Contingencia: el estudiante olvido su credencial, se confirma el registro por DNI (RF-10)
 # Hora de captura: hora del servidor
 POST {{api}}/asistencias/dni
 Content-Type: application/json
@@ -135,6 +138,10 @@ GET {{api}}/asistencias?desde=2026-10-31&hasta=2026-10-01
 ### 3.7 Descargar el reporte en Excel (Apache POI)
 # Respuesta: archivo .xlsx (Save Response Body)
 GET {{api}}/reportes/asistencia?desde={{$localDatetime 'YYYY-MM-DD' -14 d}}&hasta={{$localDatetime 'YYYY-MM-DD'}}
+
+### 3.7b El mismo reporte en PDF (OpenPDF)
+# Respuesta: archivo .pdf (Save Response Body)
+GET {{api}}/reportes/asistencia?formato=pdf&desde={{$localDatetime 'YYYY-MM-DD' -14 d}}&hasta={{$localDatetime 'YYYY-MM-DD'}}
 
 ### 3.8 Justificaciones de sus secciones (solo lectura)
 GET {{api}}/justificaciones
@@ -383,3 +390,32 @@ GET {{api}}/justificaciones/por-justificar
 
 ### 7.6 Error esperado: el docente no ve la lista por justificar -> 403 (inicie sesión como docente)
 GET {{api}}/justificaciones/por-justificar
+
+
+###############################################################################
+#  8. MONITOREO Y MANTENIMIENTO (administrador; la direccion solo consulta)
+###############################################################################
+
+### 8.1 Iniciar sesion como administrador
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "usuario": "admin", "clave": "admin123" }
+
+### 8.2 Indicadores (KPI) e historial por minuto
+GET {{api}}/admin/monitoreo
+
+### 8.3 Prueba del monitoreo: escribir un ERROR de prueba en el log
+POST {{api}}/admin/monitoreo/prueba-log?nivel=ERROR
+
+### 8.4 Ejecutar el mantenimiento preventivo ahora
+POST {{api}}/admin/monitoreo/mantenimiento
+
+### 8.5 Spring Boot Actuator: estado de salud (con sesion de administrador muestra el detalle)
+GET http://localhost:8080/actuator/health
+
+### 8.6 Metricas en formato Prometheus
+GET http://localhost:8080/actuator/prometheus
+
+### 8.7 Una metrica: tiempo de respuesta de la API de SICA-QR
+GET http://localhost:8080/actuator/metrics/sicaqr.api.peticiones

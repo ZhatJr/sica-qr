@@ -30,6 +30,9 @@ public interface NotificacionRepositorio extends JpaRepository<Notificacion, Lon
 
     long countByEstado(String estado);
 
+    /** Avisos en un estado creados desde un momento (monitoreo: fallidos y pendientes del día). */
+    long countByEstadoAndCreadaEnGreaterThanEqual(String estado, LocalDateTime desde);
+
     /** Avisos de un registro de asistencia. */
     List<Notificacion> findByRegistro(RegistroAsistencia registro);
 }

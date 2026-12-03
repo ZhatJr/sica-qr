@@ -17,6 +17,8 @@ import pe.edu.utp.sicaqr.dto.UsuarioSesion;
 import pe.edu.utp.sicaqr.seguridad.ConfiguracionSeguridad;
 import pe.edu.utp.sicaqr.servicio.ServicioAlertas;
 import pe.edu.utp.sicaqr.servicio.ServicioAnioEscolar;
+import pe.edu.utp.sicaqr.monitoreo.ServicioMantenimiento;
+import pe.edu.utp.sicaqr.monitoreo.ServicioMonitoreo;
 import pe.edu.utp.sicaqr.servicio.ServicioAsistencia;
 import pe.edu.utp.sicaqr.servicio.ServicioCierreDiario;
 import pe.edu.utp.sicaqr.servicio.ServicioEstudiantes;
@@ -26,6 +28,8 @@ import pe.edu.utp.sicaqr.servicio.ServicioUsuarios;
 
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -40,7 +44,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Se levantan los controladores y Spring Security; los servicios se reemplazan por dobles,
  * así se verifica solo quién puede usar cada ruta.
  */
-@WebMvcTest(controllers = {AdministracionControlador.class, AsistenciaControlador.class, SeguimientoControlador.class})
+@WebMvcTest(controllers = {AdministracionControlador.class, AsistenciaControlador.class, SeguimientoControlador.class,
+        MonitoreoControlador.class})
 @Import(ConfiguracionSeguridad.class)
 class PermisosPorRolTest {
 
@@ -55,6 +60,8 @@ class PermisosPorRolTest {
     @MockitoBean private ServicioCierreDiario servicioCierreDiario;
     @MockitoBean private ServicioAlertas servicioAlertas;
     @MockitoBean private ServicioSeguimiento servicioSeguimiento;
+    @MockitoBean private ServicioMonitoreo servicioMonitoreo;
+    @MockitoBean private ServicioMantenimiento servicioMantenimiento;
 
     /** Sesión iniciada con el rol indicado, igual que la que crea el inicio de sesión. */
     private static RequestPostProcessor sesion(String rol) {
@@ -105,6 +112,33 @@ class PermisosPorRolTest {
         mvc.perform(put("/api/admin/configuracion").with(sesion("DIRECCION"))
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Monitoreo: lo consultan el administrador y la dirección; las pruebas y el mantenimiento, solo el administrador")
+    void monitoreo() throws Exception {
+        when(servicioMonitoreo.generarLogPrueba(anyString(), anyString())).thenReturn("Mensaje escrito en el log");
+        mvc.perform(get("/api/admin/monitoreo").with(sesion("DIRECCION"))).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/monitoreo").with(sesion("ADMINISTRADOR"))).andExpect(status().isOk());
+        mvc.perform(get("/api/admin/monitoreo").with(sesion("DOCENTE"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/monitoreo").with(sesion("AUXILIAR"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/monitoreo/prueba-log").param("nivel", "INFO").with(sesion("DIRECCION")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/monitoreo/prueba-log").param("nivel", "INFO").with(sesion("ADMINISTRADOR")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/admin/monitoreo/mantenimiento").with(sesion("DIRECCION")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Solo el auxiliar busca por DNI para confirmar con la foto (RF-10)")
+    void verificacionPorDni() throws Exception {
+        mvc.perform(get("/api/asistencias/dni/71234567").with(sesion("DOCENTE")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/asistencias/dni/71234567").with(sesion("DIRECCION")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/asistencias/dni/71234567").with(sesion("AUXILIAR")))
+                .andExpect(status().isOk());
     }
 
     @Test

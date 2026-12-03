@@ -10,6 +10,9 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.expression.WebExpressionAuthorizationManager;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 import pe.edu.utp.sicaqr.dto.MensajeError;
 
 import java.io.IOException;
@@ -26,6 +29,28 @@ import java.nio.charset.StandardCharsets;
 @EnableWebSecurity
 public class ConfiguracionSeguridad {
 
+    /**
+     * Política de contenido (CSP): el navegador solo ejecuta scripts y carga recursos del
+     * propio sitio, así un texto inyectado no puede correr código (defensa ante XSS).
+     * Los estilos en línea se permiten porque algunas pantallas los usan en su HTML.
+     */
+    static final String POLITICA_CONTENIDO = "default-src 'self'; "
+            + "script-src 'self'; "
+            + "style-src 'self' 'unsafe-inline'; "
+            + "img-src 'self' data: blob:; "
+            + "media-src 'self' blob:; "
+            + "worker-src 'self' blob:; "
+            + "connect-src 'self'; "
+            + "font-src 'self'; "
+            + "manifest-src 'self'; "
+            + "object-src 'none'; "
+            + "base-uri 'self'; "
+            + "form-action 'self'; "
+            + "frame-ancestors 'none'";
+
+    /** Funciones del navegador: solo la cámara (para escanear QR), y solo desde este sitio. */
+    static final String POLITICA_PERMISOS = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
+
     private final ObjectMapper json;
 
     public ConfiguracionSeguridad(ObjectMapper json) {
@@ -35,6 +60,14 @@ public class ConfiguracionSeguridad {
     @Bean
     public SecurityFilterChain cadenaDeSeguridad(HttpSecurity http) throws Exception {
         http
+                // Cabeceras de seguridad (S14). Spring ya agrega X-Content-Type-Options,
+                // X-Frame-Options, Cache-Control y, con HTTPS, Strict-Transport-Security
+                .headers(cabeceras -> cabeceras
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(POLITICA_CONTENIDO))
+                        .referrerPolicy(referer -> referer.policy(
+                                ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .addHeaderWriter(new StaticHeadersWriter("Permissions-Policy", POLITICA_PERMISOS)))
+
                 // El inicio y cierre de sesión los maneja AutenticacionControlador
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -53,6 +86,9 @@ public class ConfiguracionSeguridad {
                         // V13: auditoría, también para la dirección
                         .requestMatchers(HttpMethod.GET, "/api/admin/auditoria")
                                 .hasAnyRole(Roles.ADMINISTRADOR, Roles.DIRECCION)
+                        // V15: panel de monitoreo, también para la dirección (la prueba de logs, solo el administrador)
+                        .requestMatchers(HttpMethod.GET, "/api/admin/monitoreo")
+                                .hasAnyRole(Roles.ADMINISTRADOR, Roles.DIRECCION)
                         // V09 a V12: administración
                         .requestMatchers("/api/admin/**").hasRole(Roles.ADMINISTRADOR)
                         // Foto del estudiante al escanear (V04) y en el carné (V03)
@@ -67,10 +103,12 @@ public class ConfiguracionSeguridad {
                         // Cierre manual del día y corrección de registros
                         .requestMatchers(HttpMethod.POST, "/api/asistencias/cierre").hasRole(Roles.ADMINISTRADOR)
                         .requestMatchers(HttpMethod.PUT, "/api/asistencias/*").hasRole(Roles.ADMINISTRADOR)
+                        // V04: verificación del estudiante antes del registro por DNI (RF-10)
+                        .requestMatchers(HttpMethod.GET, "/api/asistencias/dni/*").hasRole(Roles.AUXILIAR)
                         // V05: consulta de asistencia e historial por estudiante
                         .requestMatchers(HttpMethod.GET, "/api/asistencias", "/api/asistencias/**")
                                 .hasAnyRole(Roles.ADMINISTRADOR, Roles.AUXILIAR, Roles.DOCENTE, Roles.DIRECCION)
-                        // V05: reporte en Excel
+                        // V05: reporte en Excel o PDF
                         .requestMatchers("/api/reportes/**")
                                 .hasAnyRole(Roles.ADMINISTRADOR, Roles.DOCENTE, Roles.DIRECCION)
                         // V07: justificaciones (CU-05 y CU-06). Las registran el auxiliar, la dirección o el
@@ -91,6 +129,13 @@ public class ConfiguracionSeguridad {
                                 .hasAnyRole(Roles.ADMINISTRADOR, Roles.AUXILIAR)
                         // Cualquier otra ruta de la API queda bloqueada
                         .requestMatchers("/api/**").denyAll()
+                        // Monitoreo con Spring Boot Actuator: el estado de salud es público (lo consulta la nube
+                        // para saber si el sistema está vivo; el detalle solo lo ve el administrador). Las métricas
+                        // para Prometheus: el administrador, o Prometheus instalado en la misma máquina
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers("/actuator/prometheus").access(new WebExpressionAuthorizationManager(
+                                "hasRole('ADMINISTRADOR') or hasIpAddress('127.0.0.1') or hasIpAddress('::1')"))
+                        .requestMatchers("/actuator/**").hasRole(Roles.ADMINISTRADOR)
                         // Pantallas, estilos y scripts: cada pantalla consulta la sesión al cargar
                         .anyRequest().permitAll())
 

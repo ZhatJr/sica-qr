@@ -5,18 +5,18 @@
    envía al volver la red. Las respuestas de la API nunca se guardan aquí.
    =========================================================== */
 
-const VERSION = 'sica-qr-v1';
+const VERSION = 'sica-qr-v2';
 
 const ARCHIVOS = [
   'index.html', 'panel.html', 'registro.html', 'consulta.html', 'historial.html',
   'credenciales.html', 'justificaciones.html', 'alertas.html', 'notificaciones.html',
   'estudiantes.html', 'usuarios.html', 'tutores.html', 'configuracion.html',
-  'anio-escolar.html', 'auditoria.html', 'cuenta.html', 'privacidad.html',
+  'anio-escolar.html', 'auditoria.html', 'monitoreo.html', 'cuenta.html', 'privacidad.html',
   'css/estilos.css',
   'js/comun.js', 'js/login.js', 'js/panel.js', 'js/registro.js', 'js/consulta.js', 'js/historial.js',
   'js/credenciales.js', 'js/justificaciones.js', 'js/alertas.js', 'js/notificaciones.js',
   'js/estudiantes.js', 'js/usuarios.js', 'js/tutores.js', 'js/configuracion.js',
-  'js/anio-escolar.js', 'js/auditoria.js', 'js/cuenta.js',
+  'js/anio-escolar.js', 'js/auditoria.js', 'js/monitoreo.js', 'js/cuenta.js',
   'js/vendor/html5-qrcode.min.js', 'js/vendor/chart.umd.min.js',
   'img/icono-192.png', 'img/icono-512.png', 'img/favicon.png', 'manifest.json'
 ];

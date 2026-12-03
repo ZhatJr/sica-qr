@@ -29,8 +29,12 @@ async function iniciar() {
   document.getElementById('boton-detener').addEventListener('click', detenerCamara);
   document.getElementById('boton-token').addEventListener('click', registrarTokenEscrito);
   document.getElementById('token').addEventListener('keydown', e => { if (e.key === 'Enter') registrarTokenEscrito(); });
-  document.getElementById('boton-dni').addEventListener('click', registrarPorDni);
-  document.getElementById('dni').addEventListener('keydown', e => { if (e.key === 'Enter') registrarPorDni(); });
+  document.getElementById('boton-dni').addEventListener('click', buscarDni);
+  document.getElementById('dni').addEventListener('keydown', e => { if (e.key === 'Enter') buscarDni(); });
+  document.getElementById('dni').addEventListener('input', ocultarVerificacionDni);
+  document.getElementById('boton-confirmar-dni').addEventListener('click', confirmarDni);
+  document.getElementById('boton-cancelar-dni').addEventListener('click', ocultarVerificacionDni);
+  document.getElementById('dni-imagen').addEventListener('error', e => { e.target.hidden = true; });
 
   // Reenvio automatico de la cola
   window.addEventListener('online', sincronizarCola);
@@ -155,23 +159,60 @@ async function enviarRegistro(peticion) {
 
 /* -----------------------------------------------------------
    Registro manual por DNI (RF-10)
+   Paso 1: buscar y mostrar los datos y la foto. Paso 2: el auxiliar confirma.
    ----------------------------------------------------------- */
-async function registrarPorDni() {
-  const dni = document.getElementById('dni').value.trim();
-  const observacion = document.getElementById('observacion').value.trim();
+let dniVerificado = null;
 
+async function buscarDni() {
+  const dni = document.getElementById('dni').value.trim();
+  ocultarVerificacionDni();
   if (!/^\d{8}$/.test(dni)) {
     mostrarError('El DNI debe tener 8 dígitos');
     return;
   }
   try {
-    const resultado = await api('/asistencias/dni', 'POST', { dni, observacion: observacion || null });
+    const e = await api(`/asistencias/dni/${dni}`);
+    dniVerificado = e.dni;
+    document.getElementById('dni-nombre').textContent = e.nombreCompleto;
+    document.getElementById('dni-datos').textContent = `${e.codigo} · ${e.seccion}`;
+    const partes = e.nombreCompleto.split(',');
+    document.getElementById('dni-iniciales').textContent =
+      ((partes[1] || '').trim().charAt(0) + partes[0].trim().charAt(0)).toUpperCase();
+    const imagen = document.getElementById('dni-imagen');
+    imagen.hidden = !e.fotoUrl;
+    if (e.fotoUrl) imagen.src = `${e.fotoUrl}?v=${Date.now()}`; else imagen.removeAttribute('src');
+    const aviso = document.getElementById('dni-aviso');
+    aviso.hidden = !e.registroHoy;
+    aviso.textContent = e.registroHoy || '';
+    document.getElementById('boton-confirmar-dni').disabled = Boolean(e.registroHoy);
+    document.getElementById('verificacion-dni').hidden = false;
+    document.getElementById('boton-confirmar-dni').focus();
+  } catch (error) {
+    mostrarError(error instanceof TypeError ? 'Sin conexión con el servidor. Intente de nuevo.' : error.message);
+  }
+}
+
+function ocultarVerificacionDni() {
+  dniVerificado = null;
+  document.getElementById('verificacion-dni').hidden = true;
+}
+
+async function confirmarDni() {
+  if (!dniVerificado) return;
+  const observacion = document.getElementById('observacion').value.trim();
+  const boton = document.getElementById('boton-confirmar-dni');
+  boton.disabled = true;
+  try {
+    const resultado = await api('/asistencias/dni', 'POST', { dni: dniVerificado, observacion: observacion || null });
     mostrarResultado(resultado);
+    ocultarVerificacionDni();
     document.getElementById('dni').value = '';
     document.getElementById('observacion').value = '';
     cargarRegistradosHoy();
   } catch (error) {
     mostrarError(error instanceof TypeError ? 'Sin conexión con el servidor. Intente de nuevo.' : error.message);
+  } finally {
+    boton.disabled = false;
   }
 }
 

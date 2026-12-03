@@ -1,0 +1,13 @@
+# Lo que no se copia a la imagen: compilados, datos locales y secretos
+target/
+.git/
+.github/
+.vscode/
+.idea/
+config/
+fotos/
+justificaciones/
+logs/
+*.log
+respaldos/
+*.backup

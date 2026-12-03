@@ -26,3 +26,7 @@ bin/
 # ---------- Fotos de los estudiantes (datos personales) ----------
 fotos/
 justificaciones/
+
+# ---------- Respaldos de la base de datos (datos personales: nunca al repositorio) ----------
+respaldos/
+*.backup

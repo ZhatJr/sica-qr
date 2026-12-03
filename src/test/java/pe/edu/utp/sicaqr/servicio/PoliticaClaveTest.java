@@ -26,8 +26,9 @@ class PoliticaClaveTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"abc12", "abcdefgh", "12345678", "        "})
-    @DisplayName("Se rechazan claves cortas, solo letras o solo números")
+    @ValueSource(strings = {"abc12", "abcdefgh", "12345678", "        ",
+            "clave1234567890clave1234567890clave1234567890clave1234567890clave1"})
+    @DisplayName("Se rechazan claves cortas, solo letras, solo números o de más de 64 caracteres")
     void clavesDebiles(String clave) {
         assertThrows(ReglaNegocioException.class, () -> ServicioAutenticacionImpl.validarClaveNueva(clave));
     }

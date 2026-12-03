@@ -855,6 +855,16 @@ dialog.modal-confirmar { width: min(440px, calc(100vw - 32px)); }
 .aviso-cabecera { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .aviso-cabecera .marca { margin-left: 6px; }
 .boton-whatsapp .icono { width: 16px; height: 16px; }
+/* ---------- Registro por DNI: verificación antes de confirmar (RF-10) ---------- */
+.verificacion-dni {
+  display: flex; gap: 16px; align-items: center; margin-top: 16px; padding: 14px;
+  border: 1px solid var(--linea); border-radius: var(--radio); background: var(--marca-clara);
+}
+.foto-vista.foto-dni { width: 92px; height: 112px; font-size: 28px; }
+.verificacion-dni-datos { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 0; }
+.verificacion-dni-datos strong { font-size: 16px; }
+.verificacion-dni .fila-botones { margin-top: 6px; }
+
 /* ---------- Foto del estudiante (modal) ---------- */
 .foto-editor { display: flex; gap: 18px; align-items: center; margin-bottom: 14px; }
 .foto-vista {
@@ -899,3 +909,37 @@ dialog.modal-confirmar { width: min(440px, calc(100vw - 32px)); }
   .escaneo { grid-template-columns: 72px 1fr; }
   .escaneo .foto-grande { width: 72px; height: 72px; }
 }
+
+/* ---------- Monitoreo del sistema (V15) ---------- */
+.estado-sistema {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; padding: 12px 16px;
+  background: var(--blanco); border: 1px solid var(--linea); border-radius: 10px;
+}
+.estado-sistema > div { flex: 1; min-width: 220px; }
+.estado-sistema strong { display: block; font-size: 16px; }
+.estado-sistema span#estado-detalle { font-size: 13px; color: var(--tinta-suave); }
+.estado-punto { width: 12px; height: 12px; border-radius: 50%; background: #b9c6c1; flex: none; }
+.estado-sistema.operativo { background: #e9f6ee; border-color: #bfe3cc; }
+.estado-sistema.operativo .estado-punto { background: var(--puntual); box-shadow: 0 0 0 4px #cfe9d9; }
+.estado-sistema.degradado { background: #fdf6e8; border-color: #ecd3a2; }
+.estado-sistema.degradado .estado-punto { background: var(--tardanza); box-shadow: 0 0 0 4px #f3e2bd; }
+.estado-sistema.sin_base_de_datos { background: #fbeeee; border-color: #e2bebe; }
+.estado-sistema.sin_base_de_datos .estado-punto { background: var(--falta); box-shadow: 0 0 0 4px #f1d3d3; }
+.actualizar-solo { align-items: center !important; font-size: 13px; }
+.titulo-kpi { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--tinta-suave); margin: 4px 0 8px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.kpi {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px;
+  background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--radio); padding: 12px 14px 12px 18px;
+}
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--linea); }
+.kpi.ok::before { background: var(--puntual); }
+.kpi.alerta::before { background: var(--tardanza); }
+.kpi-cabecera { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 2px; }
+.kpi-codigo { font-size: 11.5px; font-weight: 600; color: var(--tinta-suave); }
+.kpi .estado, .kpi .marca { font-size: 11px; padding: 1px 8px; }
+.kpi-nombre { font-size: 13px; color: var(--tinta-suave); line-height: 1.35; }
+.kpi-valor { font-size: 19px; font-weight: 600; line-height: 1.25; margin-top: 2px; }
+.kpi small { font-size: 12px; color: var(--tinta-suave); }
+.graficos.dos-iguales { grid-template-columns: 1fr 1fr; }
+@media (max-width: 900px) { .graficos.dos-iguales { grid-template-columns: 1fr; } }

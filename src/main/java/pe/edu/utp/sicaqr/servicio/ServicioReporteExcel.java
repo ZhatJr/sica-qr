@@ -54,17 +54,18 @@ public class ServicioReporteExcel implements ServicioReporte {
             escribir(hoja, 2, 0, "Del " + Formato.fecha(desde) + " al " + Formato.fecha(hasta), null);
 
             // ---------- Totales ----------
-            long puntuales = filas.stream().filter(f -> "PUNTUAL".equals(f.estado())).count();
-            long tardanzas = filas.stream().filter(f -> "TARDANZA".equals(f.estado())).count();
-            long faltas = filas.stream().filter(f -> "INASISTENCIA".equals(f.estado())).count();
-            long justificadas = filas.stream().filter(FilaAsistencia::justificado).count();
-            escribir(hoja, 4, 0, "Puntuales: " + puntuales, negrita);
-            escribir(hoja, 4, 2, "Tardanzas: " + tardanzas, negrita);
-            escribir(hoja, 4, 3, "Inasistencias: " + faltas, negrita);
-            escribir(hoja, 4, 5, "Justificadas: " + justificadas, negrita);
+            // Mismos totales que el PDF (ResumenReporte)
+            ResumenReporte resumen = ResumenReporte.de(filas);
+            escribir(hoja, 4, 0, "Puntuales: " + resumen.puntuales(), negrita);
+            escribir(hoja, 4, 2, "Tardanzas: " + resumen.tardanzas(), negrita);
+            escribir(hoja, 4, 3, "Inasistencias: " + resumen.inasistencias(), negrita);
+            escribir(hoja, 4, 5, "Justificadas: " + resumen.justificadas(), negrita);
+            escribir(hoja, 5, 0, "Registros: " + resumen.total(), negrita);
+            escribir(hoja, 5, 2, "Asistencia: " + resumen.porcentajeTexto(), negrita);
+            escribir(hoja, 5, 3, "Sin justificar: " + resumen.injustificadas(), negrita);
 
             // ---------- Encabezados de la tabla ----------
-            int filaActual = 6;
+            int filaActual = 7;
             Row filaEncabezado = hoja.createRow(filaActual++);
             for (int i = 0; i < COLUMNAS.length; i++) {
                 Cell celda = filaEncabezado.createCell(i);

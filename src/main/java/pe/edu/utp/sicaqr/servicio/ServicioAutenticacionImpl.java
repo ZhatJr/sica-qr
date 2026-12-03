@@ -8,6 +8,7 @@ import pe.edu.utp.sicaqr.modelo.Usuario;
 import pe.edu.utp.sicaqr.repositorio.UsuarioRepositorio;
 import pe.edu.utp.sicaqr.seguridad.ReglaNegocioException;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Map;
 
@@ -63,6 +64,10 @@ public class ServicioAutenticacionImpl implements ServicioAutenticacion {
 
         usuario.setIntentosFallidos(0);
         usuario.setUltimoAcceso(LocalDateTime.now());
+        if (UtilClave.esFormatoAnterior(usuario.getClaveHash())) {
+            // Cuenta creada antes de BCrypt: se aprovecha que la clave es correcta para reemplazar el hash
+            usuario.setClaveHash(UtilClave.cifrar(clave));
+        }
         usuarioRepositorio.save(usuario);
         auditoria.registrar(usuario.getIdUsuario(), "LOGIN", "usuario", usuario.getIdUsuario(),
                 Map.of("resultado", "exitoso"), ip);
@@ -91,12 +96,15 @@ public class ServicioAutenticacionImpl implements ServicioAutenticacion {
         return aSesion(usuario);
     }
 
-    /** Política de contraseñas: al menos 8 caracteres, con letras y números. */
+    /** Política de contraseñas: de 8 a 64 caracteres, con letras y números. */
     static void validarClaveNueva(String clave) {
         if (StringUtils.length(clave) < 8
                 || !clave.chars().anyMatch(Character::isLetter)
                 || !clave.chars().anyMatch(Character::isDigit)) {
             throw new ReglaNegocioException("La contraseña debe tener al menos 8 caracteres, con letras y números");
+        }
+        if (clave.length() > 64 || clave.getBytes(StandardCharsets.UTF_8).length > UtilClave.MAXIMO_BYTES) {
+            throw new ReglaNegocioException("La contraseña no puede tener más de 64 caracteres");
         }
     }
 

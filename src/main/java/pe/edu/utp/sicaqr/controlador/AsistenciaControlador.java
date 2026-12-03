@@ -10,6 +10,7 @@ import pe.edu.utp.sicaqr.dto.FilaAsistencia;
 import pe.edu.utp.sicaqr.dto.RegistroDniPeticion;
 import pe.edu.utp.sicaqr.dto.RegistroQrPeticion;
 import pe.edu.utp.sicaqr.dto.ResultadoRegistro;
+import pe.edu.utp.sicaqr.dto.VerificacionDniDto;
 import pe.edu.utp.sicaqr.dto.UsuarioSesion;
 import pe.edu.utp.sicaqr.seguridad.ControlAcceso;
 import pe.edu.utp.sicaqr.servicio.ServicioAlertas;
@@ -48,6 +49,12 @@ public class AsistenciaControlador {
         UsuarioSesion usuario = ControlAcceso.usuarioActual();
         ResultadoRegistro resultado = servicioAsistencia.registrarPorQr(peticion, usuario, request.getRemoteAddr());
         return ResponseEntity.status(HttpStatus.CREATED).body(resultado);
+    }
+
+    /** GET /api/asistencias/dni/81234501: datos y foto para verificar antes de registrar (RF-10) */
+    @GetMapping("/dni/{dni}")
+    public VerificacionDniDto verificarDni(@PathVariable String dni) {
+        return servicioAsistencia.verificarDni(dni);
     }
 
     /** POST /api/asistencias/dni  { "dni": "81234501" }   (RF-10) */

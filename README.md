@@ -8,7 +8,7 @@ Docente: Mg. Ing. Richard Doann Asencios Vilchez
 
 ---
 
-## 1. Avance actual (60 % · sistema completo y pruebas de software)
+## 1. Avance actual (100 % · sistema completo, pruebas, seguridad, despliegue, monitoreo y mantenimiento)
 
 | RF | Funcionalidad | Estado |
 |---|---|---|
@@ -20,22 +20,29 @@ Docente: Mg. Ing. Richard Doann Asencios Vilchez
 | RF-04 | Consulta por sección y fechas, historial por alumno y panel con gráficos | Implementado |
 | RF-05, RF-06 | Justificaciones: lista «Por justificar» que arma el sistema; el auxiliar registra con el sustento y la dirección, el administrador o el tutor aprueban o rechazan (si registra la dirección o el administrador, queda aprobada en el acto) | Implementado |
 | RF-09 | Avisos al apoderado por WhatsApp: automáticos con la Cloud API de Meta (ingreso, tardanza, inasistencia y alertas) o, sin ella, desde el celular del colegio con un enlace wa.me | Implementado |
-| RF-07 | Reporte de asistencia en Excel | Implementado |
+| RF-07 | Reporte de asistencia en Excel y en PDF, con los mismos totales | Implementado |
 | RF-08, RF-09 | Alertas por acumulación en el mes y su seguimiento | Implementado |
-| RF-10 | Registro manual de contingencia por DNI | Implementado |
+| RF-10 | Registro manual de contingencia por DNI: el auxiliar confirma con la foto y los datos del estudiante | Implementado |
 | — | Inasistencia automática al cierre del día (hora de corte + 15 min) | Implementado |
 | — | Administración: usuarios, estudiantes y apoderados, tutores, horario, calendario y año escolar | Implementado |
+| — | Monitoreo: Actuator, Micrometer/Prometheus, logs en texto y JSON, pantalla con 15 KPI ([MONITOREO.md](MONITOREO.md)) | Implementado |
+| — | Mantenimiento: tarea nocturna, respaldos y restauración, CI y Dependabot ([MANTENIMIENTO.md](MANTENIMIENTO.md)) | Implementado |
+
+Seguridad: [SEGURIDAD.md](SEGURIDAD.md) · Despliegue en la nube: [DESPLIEGUE.md](DESPLIEGUE.md) ·
+Cambios por versión: [CHANGELOG.md](CHANGELOG.md)
 
 ## 2. Tecnologías
 
 | Componente | Tecnología |
 |---|---|
 | Backend y API REST | Java 21+ · Spring Boot 3.5 |
-| Seguridad | Spring Security (permisos por rol) |
+| Seguridad | Spring Security (permisos por rol, BCrypt, cabeceras de seguridad) |
 | Base de datos | PostgreSQL (18 tablas) |
 | Interfaz | HTML, CSS y JavaScript · PWA instalable · Chart.js (gráficos del panel) |
 | Códigos QR | ZXing (generación en el servidor) · html5-qrcode (lectura con la cámara) |
-| Librerías del curso | Apache POI · Google Guava · Apache Commons Lang · Logback |
+| Librerías del curso | Apache POI · OpenPDF · Google Guava · Apache Commons Lang · Logback |
+| Monitoreo | Spring Boot Actuator · Micrometer (formato Prometheus) · Logback (texto y JSON ECS) |
+| Despliegue | Docker · Render (servicio web + PostgreSQL) · GitHub Actions (pruebas) |
 
 ## 3. Pantallas (capa Vista)
 
@@ -47,8 +54,8 @@ que llama a la API REST. El menú se arma según el rol de la sesión (TABLA 25 
 | V01 Inicio de sesión | `index.html` | Todos | Login con mensaje genérico y bloqueo al quinto intento |
 | V02 Panel principal | `panel.html` | Todos | Indicadores del día, accesos según el rol y asistencia por sección |
 | V03 Credenciales QR | `credenciales.html` | Administrador | Emitir, revocar e imprimir credenciales |
-| V04 Registro de ingreso | `registro.html` | Auxiliar | Lectura del QR con la cámara, registro por DNI y cola sin conexión |
-| V05 Consulta de asistencia | `consulta.html` | Todos | Filtros por sección, fechas y estado; Excel; corrección de registros (administrador) |
+| V04 Registro de ingreso | `registro.html` | Auxiliar | Lectura del QR con la cámara, registro por DNI con confirmación por foto y cola sin conexión |
+| V05 Consulta de asistencia | `consulta.html` | Todos | Filtros por sección, fechas y estado; reporte en Excel o PDF; corrección de registros (administrador) |
 | V05 Historial por alumno | `historial.html` | Todos | Calendario del mes y gráfico por mes de un estudiante |
 | V06 Avisos por WhatsApp | `notificaciones.html` | Administrador, Auxiliar | Modo de envío (automático o manual), cola de avisos que no salieron solos y bitácora de envíos |
 | V07 Justificaciones | `justificaciones.html` | Auxiliar, Dirección y Administrador (registran); Dirección, Administrador y Tutor (revisan) | «Por justificar» con las faltas dentro del plazo, documento de sustento y bandeja de pendientes |
@@ -59,6 +66,7 @@ que llama a la API REST. El menú se arma según el rol de la sesión (TABLA 25 
 | V12 Horario y calendario | `configuracion.html` | Administrador | Horario por nivel, umbrales, feriados y cierre manual del día |
 | V13 Auditoría | `auditoria.html` | Administrador, Dirección | Bitácora de operaciones |
 | V14 Año escolar | `anio-escolar.html` | Administrador | Planificar el año nuevo, promover por sección (con «Quitar» para corregir), cancelar la planificación y activarlo |
+| V15 Monitoreo | `monitoreo.html` | Administrador, Dirección | Estado general, 15 KPI, gráficos de la última hora; pruebas de logs y mantenimiento (administrador) |
 | — Mi contraseña | `cuenta.html` | Todos | Cambio de contraseña |
 | — Aviso de privacidad | `privacidad.html` | Público | Ley N.° 29733 |
 
@@ -99,13 +107,14 @@ El sistema aplica el patrón **MVC** sobre una arquitectura en capas:
 | `controlador` | API REST |
 | `dto` | Objetos que viajan entre la API y las pantallas |
 | `seguridad` | Spring Security (`ConfiguracionSeguridad`), usuario autenticado y manejo de errores |
+| `monitoreo` | Medición de peticiones, recursos y sesiones; KPI; tareas de monitoreo y mantenimiento |
 
 ### Principios SOLID
 
 | Principio | Dónde |
 |---|---|
 | **S** · Responsabilidad única | `ServicioAsistenciaImpl` solo maneja asistencia. La regla puntual/tardanza está en `ClasificadorAsistencia`, el cifrado en `UtilClave` y la bitácora en `ServicioAuditoria`. |
-| **O** · Abierto/cerrado | `ServicioReporte` lo implementa `ServicioReporteExcel`. Un reporte PDF sería otra clase, sin tocar la de Excel. |
+| **O** · Abierto/cerrado | `ServicioReporte` lo implementan `ServicioReporteExcel` y `ServicioReportePdf`. El controlador recibe la lista de implementaciones y elige por el formato pedido: el PDF se agregó sin tocar el Excel ni el controlador. |
 | **I** · Segregación de interfaces | `ServicioAsistencia`, `ServicioCredencial` y `ServicioSeguimiento` están separadas por responsabilidad. |
 | **D** · Inversión de dependencias | Los controladores reciben interfaces por el constructor, nunca crean sus dependencias con `new`. |
 
@@ -126,15 +135,16 @@ El servicio no escribe SQL: le pide los datos a la interfaz y Spring genera la c
 | Librería | Uso | Archivo |
 |---|---|---|
 | **Apache POI** | Genera el reporte de asistencia en Excel, con totales y el estado en color | `ServicioReporteExcel.java` |
-| **Google Guava** | `Hashing.sha256()` para cifrar contraseñas y `Preconditions` para validar parámetros | `UtilClave.java` |
+| **OpenPDF** | Genera el mismo reporte en PDF (A4 horizontal, encabezado repetido y número de página) | `ServicioReportePdf.java` |
+| **Google Guava** | `Preconditions` para validar parámetros y `Hashing.sha256()` para reconocer las contraseñas con el formato anterior y migrarlas a BCrypt | `UtilClave.java` |
 | **Apache Commons Lang** | `StringUtils` para validar DNI, campos vacíos y motivos | `ServicioAsistenciaImpl.java`, `ServicioAutenticacionImpl.java`, `ServicioCredencialImpl.java` |
-| **Logback** | Bitácora de auditoría en `logs/auditoria.log`, un archivo por día | `logback-spring.xml`, `ServicioAuditoria.java` |
+| **Logback** | Logs de la aplicación en texto (`logs/sicaqr.log`) y JSON (`logs/sicaqr.json`), errores (`logs/errores.log`) y bitácora de auditoría (`logs/auditoria.log`), con rotación diaria | `logback-spring.xml`, `ServicioAuditoria.java` |
 
 ## 6. Seguridad
 
 | Riesgo | Medida |
 |---|---|
-| Robo de contraseñas | Se guardan cifradas con SHA-256 y sal (Guava) |
+| Robo de contraseñas | Se guardan con **BCrypt** (sal distinta por contraseña, costo 10). Las cuentas con el hash anterior (SHA-256) se migran solas al iniciar sesión |
 | Fuerza bruta | La cuenta se bloquea al quinto intento fallido |
 | Descubrir qué usuarios existen | Mismo mensaje para usuario inexistente y contraseña incorrecta |
 | Acceso a módulos de otro rol | Spring Security verifica el rol antes de llegar al controlador (401 / 403); las rutas de la API no definidas se bloquean |
@@ -146,10 +156,14 @@ El servicio no escribe SQL: le pide los datos a la interfaz y Spring genera la c
 | Contraseña temporal | Las cuentas nuevas o restablecidas deben cambiarla al entrar (8+ caracteres, letras y números) |
 | Credencial perdida | Se revoca y deja de funcionar al instante |
 | SQL Injection | No se arma SQL con texto: los repositorios usan consultas con parámetros |
+| XSS (código en un formulario) | Las pantallas muestran los datos escapados y la cabecera `Content-Security-Policy` solo permite scripts del propio sitio |
+| Clickjacking y otras cabeceras | `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy` (solo la cámara) |
+| Conexión sin cifrar | En la nube: HTTPS del proveedor, cookie `Secure` (`COOKIE_SEGURA=true`) y `Strict-Transport-Security` |
 | Robo de sesión | Se crea una sesión nueva al iniciar sesión; expira a los 30 minutos; cookie `HttpOnly` y `SameSite=Strict` |
 | Contraseña de la BD publicada en GitHub | Va en `config/application.properties`, que está en `.gitignore` |
 | Errores que revelan la base de datos | El usuario recibe un mensaje genérico; el detalle solo va al log |
 | Falta de trazabilidad | Toda acción importante queda en la tabla `auditoria` y en `logs/auditoria.log` |
+| Métricas técnicas expuestas | `/actuator/health` solo dice `UP`/`DOWN` sin sesión; las métricas, los logs y el detalle solo para el administrador (`/actuator/prometheus` también desde la misma máquina, para Prometheus) |
 
 ## 7. API REST
 
@@ -165,11 +179,12 @@ El servicio no escribe SQL: le pide los datos a la interfaz y Spring genera la c
 | GET | `/api/estudiantes/{id}/foto` | Administrador, Auxiliar | RF-01 |
 | DELETE | `/api/admin/estudiantes/{id}/foto` | Administrador | RF-11 |
 | POST | `/api/asistencias/qr` | Auxiliar | RF-01, RF-02, RF-03 |
+| GET | `/api/asistencias/dni/{dni}` | Auxiliar (verificación con la foto) | RF-10 |
 | POST | `/api/asistencias/dni` | Auxiliar | RF-10 |
 | GET | `/api/asistencias` · `/api/asistencias/historial` | Todos (el docente, solo sus secciones) | RF-04 |
 | PUT | `/api/asistencias/{id}` | Administrador (corrección) | RF-04 |
 | POST | `/api/asistencias/cierre` | Administrador (cierre manual) | RF-02 |
-| GET | `/api/reportes/asistencia` | Administrador, Docente, Dirección | RF-07 |
+| GET | `/api/reportes/asistencia?formato=xlsx` o `pdf` | Administrador, Docente, Dirección | RF-07 |
 | GET | `/api/panel/resumen` · `/tendencia` · `/secciones` | Todos | RF-04 |
 | GET | `/api/secciones` | Todos | — |
 | GET | `/api/justificaciones` · `/api/justificaciones/{id}/documento` | Todos (el docente, solo sus secciones) | RF-05 |
@@ -184,6 +199,10 @@ El servicio no escribe SQL: le pide los datos a la interfaz y Spring genera la c
 | PUT | `/api/notificaciones/{id}/envio` | Administrador, Auxiliar | RF-06 |
 | GET · POST · PUT | `/api/admin/usuarios` · `/estudiantes` · `/asignaciones` · `/configuracion` · `/calendario` · `/periodos` | Administrador | — |
 | GET | `/api/admin/auditoria` | Administrador, Dirección | RF-12 |
+| GET | `/api/admin/monitoreo` | Administrador, Dirección | Monitoreo |
+| POST | `/api/admin/monitoreo/prueba-log?nivel=` · GET/POST `/api/admin/monitoreo/mantenimiento` | Administrador | Monitoreo y mantenimiento |
+| GET | `/actuator/health` | Público (solo el estado) | Monitoreo |
+| GET | `/actuator/prometheus` · `/metrics` · `/info` · `/loggers` | Administrador | Monitoreo |
 
 No hay rutas DELETE: en SICA-QR nada se borra físicamente. Las bajas se hacen
 cambiando el estado (por ejemplo, la credencial pasa a REVOCADA), para conservar
@@ -209,6 +228,17 @@ el historial.
    `Started SicaQrApplication`.
 4. **Usar.** Abrir `http://localhost:8080` e iniciar sesión con un usuario de prueba.
 5. **Probar la API.** Abrir `pruebas-api.http` (extensión *REST Client*) y enviar las peticiones en orden.
+
+### Empaquetar con Maven y desplegar
+
+El proyecto trae el **Maven Wrapper** (`mvnw` / `mvnw.cmd`): descarga Maven la primera vez.
+
+```
+.\mvnw.cmd clean package                  (compila, prueba y genera el JAR)
+java -jar target\sica-qr-1.0.0.jar        (ejecuta el sistema sin VS Code)
+```
+
+Para publicarlo en la nube (Render, con `Dockerfile`), seguir [DESPLIEGUE.md](DESPLIEGUE.md).
 
 ### Usuarios de prueba
 
@@ -259,14 +289,20 @@ Mensaje enviado automáticamente por SICA-QR.»
 
 ## 9. Pruebas de software
 
+En VS Code: panel **Testing** → ejecutar todo. En la terminal, con el Maven Wrapper incluido
+(no hace falta instalar Maven):
+
 ```
-mvn test
+.\mvnw.cmd test        (Windows)
+./mvnw test            (Linux / macOS)
 ```
+
+Las pruebas de seguridad y su reporte están en [SEGURIDAD.md](SEGURIDAD.md).
 
 | Tipo | Prueba | Verifica |
 |---|---|---|
 | Unitaria | `ClasificadorAsistenciaTest` | 07:35 puntual, 07:40 puntual, 07:41 tardanza, 09:00 inasistencia, y que un QR leído a las 07:20 y sincronizado a las 09:30 quede **puntual** |
-| Unitaria | `UtilClaveTest` | La contraseña no se guarda en texto plano y el hash de Java coincide con el del script SQL |
+| Unitaria | `UtilClaveTest` | Contraseñas con BCrypt: sin texto plano, sal distinta por clave, acepta el hash de PostgreSQL (pgcrypto) y el formato anterior, rechaza más de 72 bytes |
 | Unitaria | `CorreccionRelojTest` | La hora de un celular atrasado o adelantado se corrige; más de 10 minutos de diferencia queda para revisión |
 | Parametrizada | `EvaluadorAlertasTest` | Tabla de decisión de los niveles de alerta por tardanzas e inasistencias (incluye días seguidos) |
 | Parametrizada | `PoliticaClaveTest` | La clave temporal cumple la política; se rechazan claves cortas, solo letras o solo números |
@@ -274,11 +310,29 @@ mvn test
 | Con dobles (Mockito) | `ServicioEnvioAutomaticoTest` | Envío automático: en modo manual no envía; marca el aviso como enviado; en la demostración todo va al celular de prueba; si Meta rechaza queda fallido con el motivo y sin conexión sigue pendiente |
 | Con dobles (Mockito) | `ServicioCierreDiarioTest` | La inasistencia automática solo se crea a quien no tiene registro, respeta la hora de corte de cada nivel, no se duplica y no se genera en feriados ni fines de semana |
 | Integración (MockMvc) | `PermisosPorRolTest` | Sin sesión 401; cada rol solo usa sus rutas (403 en las demás), con Spring Security activo |
+| Seguridad (Mockito) | `SeguridadAccesoTest` | Bloqueo al 5.º intento, mismo mensaje para usuario inexistente o clave incorrecta, inyección SQL tratada como texto, cuenta desactivada, migración a BCrypt |
+| Seguridad (MockMvc) | `SeguridadWebTest` | Sesión nueva al iniciar (fijación de sesión), la sesión deja de servir al cerrarla y cabeceras de seguridad presentes |
+| Unitaria | `ReporteAsistenciaTest` | Totales y porcentaje del reporte; el PDF y el Excel se generan y son archivos válidos, también sin registros |
+| Unitaria | `FiltroMonitoreoTest` | Cuenta las peticiones a la API (5xx y 4xx aparte), ignora los archivos estáticos, anota las peticiones lentas y calcula el percentil 95 |
+| Con dobles (Mockito) | `ServicioMonitoreoTest` | Estado operativo con 15 KPI; alertas por errores y CPU; base de datos caída; historial de 24 h; errores del log; logs de prueba INFO y ERROR |
+| Unitaria | `MedicionSistemaTest` | Lecturas de memoria, CPU, disco e hilos dentro de rangos válidos |
+| Con dobles (Mockito) | `ServicioMantenimientoTest` | Anula los avisos con más de 7 días, actualiza las estadísticas, queda en la auditoría si es manual y mide las carpetas |
+
+`PermisosPorRolTest` también cubre la verificación por DNI (solo el auxiliar) y el monitoreo
+(administrador y dirección; las pruebas y el mantenimiento, solo el administrador). En GitHub, la
+pestaña **Actions** ejecuta todas las pruebas en cada push (`.github/workflows/pruebas.yml`).
+
+La prueba de carga (no modifica datos) se ejecuta con Java 21, sin compilar:
+
+```
+java scripts/PruebaCarga.java http://localhost:8080 admin admin123 300 10
+```
 
 ## 10. Ramas
 
 | Rama | Contenido |
 |---|---|
 | `main` | Versión integrada |
+| `sistema-completo` | Versión final; Render la despliega automáticamente |
 | `backend` | `modelo`, `repositorio`, `servicio`, `controlador`, base de datos y pruebas |
 | `frontend` | Pantallas en `src/main/resources/static` (HTML, CSS y JavaScript) |

@@ -25,6 +25,7 @@ const MENU = [
   { pagina: 'configuracion',   texto: 'Horario y calendario',   icono: 'ajustes',    roles: ['ADMINISTRADOR'] },
   { pagina: 'anio-escolar',    texto: 'Año escolar',            icono: 'calendario', roles: ['ADMINISTRADOR'] },
   { pagina: 'auditoria',       texto: 'Auditoría',              icono: 'escudo',     roles: ['ADMINISTRADOR', 'DIRECCION'] },
+  { pagina: 'monitoreo',       texto: 'Monitoreo',              icono: 'pulso',      roles: ['ADMINISTRADOR', 'DIRECCION'] },
   { pagina: 'cuenta',          texto: 'Mi contraseña',          icono: 'llave',      roles: TODOS, oculto: true }
 ];
 
@@ -45,6 +46,7 @@ const ICONOS = {
   calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3v3H8z"/>',
   escudo: '<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   llave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
+  pulso: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
   salir: '<path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 16l-4-4 4-4M6 12h10"/>'
 };
 

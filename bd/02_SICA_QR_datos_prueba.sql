@@ -13,11 +13,15 @@
 --   docente2   / docente123    / Docente (Secundaria 3.° B y 5.° B)
 --   direccion  / direccion123  / Dirección
 --
--- Contraseñas almacenadas como SHA-256 de
--- "SICA-QR-14762" + contraseña (ver UtilClave.java).
+-- Contraseñas almacenadas con BCrypt (función crypt de la
+-- extensión pgcrypto, compatible con UtilClave.java).
 -- =====================================================
 
 BEGIN;
+
+-- Fechas y horas en hora de Perú, aunque el servidor de base de datos
+-- esté en otra zona (por ejemplo, en la nube)
+SET TIME ZONE 'America/Lima';
 
 -- =====================================================
 -- 1. ROLES Y USUARIOS
@@ -31,19 +35,19 @@ INSERT INTO rol (nombre, descripcion) VALUES
 
 INSERT INTO usuario (id_rol, nombre_usuario, clave_hash, nombres, apellidos, correo) VALUES
 ((SELECT id_rol FROM rol WHERE nombre = 'ADMINISTRADOR'), 'admin',
- '374ca1c6dcf652ef60b85fd5266c6a578c471362b27e8f2b978f73c786c1587d',
+ crypt('admin123', gen_salt('bf', 10)),
  'Rosa Elena', 'Purizaca Vite', 'admin@sicaqr.edu.pe'),
 ((SELECT id_rol FROM rol WHERE nombre = 'AUXILIAR'), 'auxiliar',
- '08353e7aaf6fd5d19b4e36bfae716aa199155a79f3913c4661eb00f30fd301cf',
+ crypt('auxiliar123', gen_salt('bf', 10)),
  'Jorge Luis', 'Sernaqué Ramos', 'auxiliar@sicaqr.edu.pe'),
 ((SELECT id_rol FROM rol WHERE nombre = 'DOCENTE'), 'docente',
- '56bb6f14bfaaf3f241c3f91067e40c59e6eead134f90a6bbf7f659b518302e74',
+ crypt('docente123', gen_salt('bf', 10)),
  'Carmen Rosa', 'Yarlequé Ñunura', 'docente@sicaqr.edu.pe'),
 ((SELECT id_rol FROM rol WHERE nombre = 'DIRECCION'), 'direccion',
- '55a53da742eb9c798bcd0f9b195d542fea5e98dae0d156ef745e71a9ec8844e5',
+ crypt('direccion123', gen_salt('bf', 10)),
  'Manuel Antonio', 'Chunga Flores', 'direccion@sicaqr.edu.pe'),
 ((SELECT id_rol FROM rol WHERE nombre = 'DOCENTE'), 'docente2',
- '56bb6f14bfaaf3f241c3f91067e40c59e6eead134f90a6bbf7f659b518302e74',
+ crypt('docente123', gen_salt('bf', 10)),
  'Luis Fernando', 'Ipanaqué Correa', 'docente2@sicaqr.edu.pe');
 
 -- =====================================================

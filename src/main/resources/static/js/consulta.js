@@ -20,11 +20,13 @@ async function iniciar() {
   document.getElementById('desde').value = fechaLocalIso(haceUnaSemana);
   document.getElementById('hasta').value = fechaLocalIso(hoy);
 
-  // Reporte Excel: administrador, docente y direccion
+  // Reporte en Excel o PDF: administrador, docente y direccion
   if (['ADMINISTRADOR', 'DOCENTE', 'DIRECCION'].includes(usuario.rol)) {
-    const boton = document.getElementById('boton-excel');
-    boton.hidden = false;
-    boton.addEventListener('click', descargarExcel);
+    for (const [id, formato] of [['boton-excel', 'xlsx'], ['boton-pdf', 'pdf']]) {
+      const boton = document.getElementById(id);
+      boton.hidden = false;
+      boton.addEventListener('click', () => descargarReporte(boton, formato));
+    }
   }
 
   // Corrección de registros equivocados
@@ -126,13 +128,13 @@ async function corregir(evento) {
   }
 }
 
-/* Descarga del reporte Excel */
-async function descargarExcel() {
-  const boton = document.getElementById('boton-excel');
+/* Descarga del reporte en Excel (xlsx) o PDF */
+async function descargarReporte(boton, formato) {
+  const texto = boton.textContent;
   boton.disabled = true;
   boton.textContent = 'Generando...';
   try {
-    const respuesta = await fetch('/api/reportes/asistencia?' + filtrosUrl());
+    const respuesta = await fetch(`/api/reportes/asistencia?${filtrosUrl()}&formato=${formato}`);
     if (!respuesta.ok) {
       const error = await respuesta.json().catch(() => ({ mensaje: 'No se pudo generar el reporte' }));
       throw new Error(error.mensaje);
@@ -140,7 +142,7 @@ async function descargarExcel() {
     const archivo = await respuesta.blob();
     const enlace = document.createElement('a');
     enlace.href = URL.createObjectURL(archivo);
-    enlace.download = `asistencia_${document.getElementById('desde').value}_${document.getElementById('hasta').value}.xlsx`;
+    enlace.download = `asistencia_${document.getElementById('desde').value}_${document.getElementById('hasta').value}.${formato}`;
     enlace.click();
     setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
     avisar('Reporte descargado', 'ok');
@@ -148,7 +150,7 @@ async function descargarExcel() {
     avisar(error.message, 'error');
   } finally {
     boton.disabled = false;
-    boton.textContent = 'Descargar Excel';
+    boton.textContent = texto;
   }
 }
 

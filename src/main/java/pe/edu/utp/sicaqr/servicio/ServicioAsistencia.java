@@ -5,6 +5,7 @@ import pe.edu.utp.sicaqr.dto.FilaAsistencia;
 import pe.edu.utp.sicaqr.dto.RegistroDniPeticion;
 import pe.edu.utp.sicaqr.dto.RegistroQrPeticion;
 import pe.edu.utp.sicaqr.dto.ResultadoRegistro;
+import pe.edu.utp.sicaqr.dto.VerificacionDniDto;
 import pe.edu.utp.sicaqr.dto.ResumenDia;
 import pe.edu.utp.sicaqr.dto.SeccionDto;
 import pe.edu.utp.sicaqr.dto.UsuarioSesion;
@@ -20,6 +21,9 @@ public interface ServicioAsistencia {
 
     /** Registra un ingreso manual por DNI (RF-10). */
     ResultadoRegistro registrarPorDni(RegistroDniPeticion peticion, UsuarioSesion usuario, String ip);
+
+    /** Busca al estudiante por DNI para que el auxiliar verifique su foto antes de registrar (RF-10). */
+    VerificacionDniDto verificarDni(String dni);
 
     /**
      * Registros de un rango de fechas, opcionalmente filtrados por sección (RF-04).
