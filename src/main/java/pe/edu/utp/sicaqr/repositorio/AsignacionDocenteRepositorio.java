@@ -30,4 +30,7 @@ public interface AsignacionDocenteRepositorio extends JpaRepository<AsignacionDo
     Optional<AsignacionDocente> findByUsuarioAndSeccionAndPeriodo(Usuario usuario,
                                                                  Seccion seccion,
                                                                  PeriodoAcademico periodo);
+
+    /** Borra lo creado para un año que todavía está en planificación (al cancelarlo). */
+    void deleteByPeriodo(PeriodoAcademico periodo);
 }

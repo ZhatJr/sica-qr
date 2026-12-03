@@ -13,6 +13,7 @@ import pe.edu.utp.sicaqr.modelo.Estudiante;
 import pe.edu.utp.sicaqr.modelo.Matricula;
 import pe.edu.utp.sicaqr.modelo.PeriodoAcademico;
 import pe.edu.utp.sicaqr.modelo.Seccion;
+import pe.edu.utp.sicaqr.repositorio.AsignacionDocenteRepositorio;
 import pe.edu.utp.sicaqr.repositorio.CalendarioEscolarRepositorio;
 import pe.edu.utp.sicaqr.repositorio.ConfiguracionRepositorio;
 import pe.edu.utp.sicaqr.repositorio.CredencialRepositorio;
@@ -44,6 +45,7 @@ public class ServicioAnioEscolarImpl implements ServicioAnioEscolar {
     private final EstudianteRepositorio estudianteRepositorio;
     private final CredencialRepositorio credencialRepositorio;
     private final UsuarioRepositorio usuarioRepositorio;
+    private final AsignacionDocenteRepositorio asignacionRepositorio;
     private final ServicioAuditoria auditoria;
 
     public ServicioAnioEscolarImpl(PeriodoAcademicoRepositorio periodoRepositorio,
@@ -54,6 +56,7 @@ public class ServicioAnioEscolarImpl implements ServicioAnioEscolar {
                                    EstudianteRepositorio estudianteRepositorio,
                                    CredencialRepositorio credencialRepositorio,
                                    UsuarioRepositorio usuarioRepositorio,
+                                   AsignacionDocenteRepositorio asignacionRepositorio,
                                    ServicioAuditoria auditoria) {
         this.periodoRepositorio = periodoRepositorio;
         this.configuracionRepositorio = configuracionRepositorio;
@@ -63,6 +66,7 @@ public class ServicioAnioEscolarImpl implements ServicioAnioEscolar {
         this.estudianteRepositorio = estudianteRepositorio;
         this.credencialRepositorio = credencialRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
+        this.asignacionRepositorio = asignacionRepositorio;
         this.auditoria = auditoria;
     }
 
@@ -222,6 +226,38 @@ public class ServicioAnioEscolarImpl implements ServicioAnioEscolar {
     }
 
     // =====================================================
+
+    @Override
+    @Transactional
+    public void cancelar(Long idPeriodoNuevo, UsuarioSesion administrador, String ip) {
+        PeriodoAcademico nuevo = planificado(idPeriodoNuevo);
+        long matriculas = matriculaRepositorio.countByPeriodoAndEstado(nuevo, "ACTIVA");
+        // Primero lo que depende del año y al final el año
+        asignacionRepositorio.deleteByPeriodo(nuevo);
+        matriculaRepositorio.deleteByPeriodo(nuevo);
+        calendarioRepositorio.deleteByPeriodo(nuevo);
+        configuracionRepositorio.deleteByPeriodo(nuevo);
+        periodoRepositorio.delete(nuevo);
+
+        auditoria.registrar(administrador.idUsuario(), "DELETE", "periodo_academico", idPeriodoNuevo,
+                Map.of("anio", nuevo.getAnio(), "matriculas_borradas", matriculas), ip);
+    }
+
+    @Override
+    @Transactional
+    public void quitarMatricula(Long idPeriodoNuevo, Long idEstudiante, UsuarioSesion administrador, String ip) {
+        PeriodoAcademico nuevo = planificado(idPeriodoNuevo);
+        Estudiante estudiante = estudianteRepositorio.findById(idEstudiante)
+                .orElseThrow(() -> new ReglaNegocioException("El estudiante no existe"));
+        Matricula matricula = matriculaRepositorio.findByEstudianteAndPeriodo(estudiante, nuevo)
+                .orElseThrow(() -> new ReglaNegocioException(Formato.nombre(estudiante)
+                        + " no está matriculado en el año " + nuevo.getAnio()));
+        matriculaRepositorio.delete(matricula);
+
+        auditoria.registrar(administrador.idUsuario(), "DELETE", "matricula", matricula.getIdMatricula(),
+                Map.of("estudiante", estudiante.getCodigo(), "anio", nuevo.getAnio(),
+                        "seccion", Formato.seccion(matricula.getSeccion())), ip);
+    }
 
     private PeriodoAcademico periodoActivo() {
         return periodoRepositorio.findByEstado("ACTIVO")

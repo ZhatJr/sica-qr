@@ -218,6 +218,21 @@ public class AdministracionControlador {
         return servicioAnioEscolar.activar(id, ControlAcceso.usuarioActual(), request.getRemoteAddr());
     }
 
+    /** PUT /api/admin/periodos/2/cancelar: descarta el año en planificación */
+    @PutMapping("/periodos/{id}/cancelar")
+    public ResponseEntity<Void> cancelarPeriodo(@PathVariable Long id, HttpServletRequest request) {
+        servicioAnioEscolar.cancelar(id, ControlAcceso.usuarioActual(), request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
+    /** PUT /api/admin/periodos/2/promocion/15/quitar: quita la matrícula del año nuevo */
+    @PutMapping("/periodos/{id}/promocion/{idEstudiante}/quitar")
+    public ResponseEntity<Void> quitarMatricula(@PathVariable Long id, @PathVariable Long idEstudiante,
+                                                HttpServletRequest request) {
+        servicioAnioEscolar.quitarMatricula(id, idEstudiante, ControlAcceso.usuarioActual(), request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
     // ---------- Auditoría (V13) ----------
 
     /** GET /api/admin/auditoria?desde=2026-11-01&hasta=2026-11-30 */

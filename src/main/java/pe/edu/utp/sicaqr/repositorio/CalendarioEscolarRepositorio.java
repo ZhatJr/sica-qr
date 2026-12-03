@@ -20,4 +20,7 @@ public interface CalendarioEscolarRepositorio extends JpaRepository<CalendarioEs
     /** Días de un rango, en orden. */
     List<CalendarioEscolar> findByPeriodoAndFechaBetweenOrderByFechaAsc(PeriodoAcademico periodo,
                                                                        LocalDate desde, LocalDate hasta);
+
+    /** Borra lo creado para un año que todavía está en planificación (al cancelarlo). */
+    void deleteByPeriodo(PeriodoAcademico periodo);
 }

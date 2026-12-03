@@ -18,4 +18,7 @@ public interface ConfiguracionRepositorio extends JpaRepository<Configuracion, L
      * una por nivel educativo.
      */
     List<Configuracion> findByPeriodoAndActivoTrue(PeriodoAcademico periodo);
+
+    /** Borra lo creado para un año que todavía está en planificación (al cancelarlo). */
+    void deleteByPeriodo(PeriodoAcademico periodo);
 }

@@ -30,4 +30,13 @@ public interface ServicioAnioEscolar {
      * y las credenciales de quienes no tienen matrícula en el año nuevo, a VENCIDA.
      */
     PeriodoDto activar(Long idPeriodoNuevo, UsuarioSesion administrador, String ip);
+
+    /**
+     * Cancela un año que todavía está en planificación: borra sus matrículas, su calendario
+     * y su horario. El año activo no cambia. Un año ya activado no se puede cancelar.
+     */
+    void cancelar(Long idPeriodoNuevo, UsuarioSesion administrador, String ip);
+
+    /** Quita del año en planificación a un estudiante matriculado por error. */
+    void quitarMatricula(Long idPeriodoNuevo, Long idEstudiante, UsuarioSesion administrador, String ip);
 }

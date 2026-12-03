@@ -300,7 +300,17 @@ POST {{api}}/asistencias/cierre
 GET {{api}}/admin/auditoria
 
 ### 5.17 Años escolares
+# @name periodos
 GET {{api}}/admin/periodos
+
+### 5.18 Quitar del año en planificación a un estudiante matriculado por error (id del estudiante: 1)
+PUT {{api}}/admin/periodos/{{periodos.response.body.$[0].idPeriodo}}/promocion/1/quitar
+
+### 5.19 Cancelar la planificación del año nuevo (borra sus matrículas, calendario y horario)
+PUT {{api}}/admin/periodos/{{periodos.response.body.$[0].idPeriodo}}/cancelar
+
+### 5.20 Error esperado: cancelar el año activo -> 400 (ya no está en planificación)
+PUT {{api}}/admin/periodos/{{periodos.response.body.$[1].idPeriodo}}/cancelar
 
 
 ###############################################################################

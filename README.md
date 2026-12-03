@@ -58,7 +58,7 @@ que llama a la API REST. El menú se arma según el rol de la sesión (TABLA 25 
 | V11 Secciones y tutores | `tutores.html` | Administrador | Secciones a cargo de cada docente |
 | V12 Horario y calendario | `configuracion.html` | Administrador | Horario por nivel, umbrales, feriados y cierre manual del día |
 | V13 Auditoría | `auditoria.html` | Administrador, Dirección | Bitácora de operaciones |
-| V14 Año escolar | `anio-escolar.html` | Administrador | Planificar el año nuevo, promover por sección y activarlo |
+| V14 Año escolar | `anio-escolar.html` | Administrador | Planificar el año nuevo, promover por sección (con «Quitar» para corregir), cancelar la planificación y activarlo |
 | — Mi contraseña | `cuenta.html` | Todos | Cambio de contraseña |
 | — Aviso de privacidad | `privacidad.html` | Público | Ley N.° 29733 |
 

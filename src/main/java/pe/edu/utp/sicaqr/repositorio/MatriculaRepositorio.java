@@ -31,4 +31,7 @@ public interface MatriculaRepositorio extends JpaRepository<Matricula, Long> {
 
     /** Matrículas de una sección en un periodo. */
     List<Matricula> findBySeccionAndPeriodo(Seccion seccion, PeriodoAcademico periodo);
+
+    /** Borra lo creado para un año que todavía está en planificación (al cancelarlo). */
+    void deleteByPeriodo(PeriodoAcademico periodo);
 }
