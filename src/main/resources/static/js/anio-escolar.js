@@ -27,6 +27,8 @@ async function iniciar() {
   document.getElementById('filas-promocion').addEventListener('change', actualizarBoton);
   document.getElementById('boton-promover').addEventListener('click', promover);
   document.getElementById('boton-activar').addEventListener('click', activar);
+  document.getElementById('boton-cancelar').addEventListener('click', cancelarPlanificacion);
+  document.getElementById('filas-promocion').addEventListener('click', quitarMatricula);
   await cargar();
 }
 
@@ -51,6 +53,7 @@ async function cargar() {
     document.getElementById('texto-activar').textContent =
       `Hágalo cuando empiecen las clases del ${planificado.anio}. Ya hay ${planificado.matriculas} estudiantes matriculados en ese año.`;
     document.getElementById('boton-activar').textContent = `Activar el año ${planificado.anio}`;
+    document.getElementById('boton-cancelar').textContent = `Cancelar la planificación del ${planificado.anio}`;
   }
 }
 
@@ -113,7 +116,9 @@ async function cargarPromocion() {
   cuerpo.innerHTML = estudiantes.length ? estudiantes.map(e => `<tr class="${e.seccionNueva ? 'inactivo' : ''}">
     <td><input type="checkbox" value="${e.idEstudiante}" ${e.seccionNueva ? 'disabled' : destino ? 'checked' : ''} aria-label="Seleccionar"></td>
     <td>${esc(e.estudiante)}</td><td>${esc(e.codigo)}</td>
-    <td>${e.seccionNueva ? esc(e.seccionNueva) : '<span class="canal">sin matrícula</span>'}</td></tr>`).join('')
+    <td>${e.seccionNueva
+      ? `${esc(e.seccionNueva)} <button class="boton-secundario boton-chico" data-quitar="${e.idEstudiante}">Quitar</button>`
+      : '<span class="canal">sin matrícula</span>'}</td></tr>`).join('')
     : filaVacia(4, 'La sección no tiene estudiantes matriculados.');
   document.getElementById('marcar-todos').checked = !!destino && estudiantes.some(e => !e.seccionNueva);
   actualizarBoton();
@@ -146,6 +151,37 @@ async function promover() {
     await cargarPromocion();
   } catch (e) {
     avisar(e.message, 'error');
+  }
+}
+
+/* Quita a un estudiante matriculado por error en el año nuevo */
+async function quitarMatricula(evento) {
+  const boton = evento.target.closest('button[data-quitar]');
+  if (!boton) return;
+  const e = estudiantes.find(x => x.idEstudiante === Number(boton.dataset.quitar));
+  if (!confirm(`¿Quitar a ${e.estudiante} del año ${planificado.anio}?`)) return;
+  try {
+    await api(`/admin/periodos/${planificado.idPeriodo}/promocion/${e.idEstudiante}/quitar`, 'PUT');
+    avisar(`${e.estudiante} ya no está matriculado en ${planificado.anio}`, 'ok');
+    await cargar();
+    await cargarPromocion();
+  } catch (error) {
+    avisar(error.message, 'error');
+  }
+}
+
+/* Descarta el año en planificación: sus matrículas, calendario y horario. El año activo no cambia */
+async function cancelarPlanificacion() {
+  if (!confirm(`Se borrará la planificación del año ${planificado.anio}: sus ${planificado.matriculas} matrículas, ` +
+      `su calendario y su horario. El año en curso no cambia. ¿Continuar?`)) return;
+  try {
+    await api(`/admin/periodos/${planificado.idPeriodo}/cancelar`, 'PUT');
+    avisar(`Se canceló la planificación del año ${planificado.anio}`, 'ok');
+    document.getElementById('seccion-origen').value = '';
+    await cargar();
+    await cargarPromocion();
+  } catch (error) {
+    avisar(error.message, 'error');
   }
 }
 
