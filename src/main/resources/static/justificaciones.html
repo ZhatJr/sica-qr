@@ -23,6 +23,28 @@
       </div>
       <span class="pastilla-conexion" id="conexion">Conectado</span>
     </header>
+    <nav class="pestanas-pagina" id="pestanas" hidden>
+      <button class="activo" data-pestana="por-justificar">Por justificar <span class="cuenta" id="cuenta-faltas"></span></button>
+      <button data-pestana="registradas">Registradas <span class="cuenta" id="cuenta-pendientes"></span></button>
+    </nav>
+
+    <!-- Tardanzas e inasistencias sin justificar dentro del plazo: la lista la arma el sistema -->
+    <section data-panel="por-justificar" hidden>
+      <div class="filtros">
+        <label>Buscar
+          <input type="text" id="buscar-faltas" placeholder="Estudiante o sección">
+        </label>
+      </div>
+      <div class="envoltura-tabla">
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Estudiante</th><th>Sección</th><th>Estado</th><th>Plazo hasta</th><th></th></tr></thead>
+          <tbody id="filas-faltas"></tbody>
+        </table>
+      </div>
+      <p class="leyenda" id="leyenda-faltas"></p>
+    </section>
+
+    <section data-panel="registradas">
     <div class="filtros">
       <label>Estado
         <select id="estado">
@@ -38,8 +60,6 @@
       <label>Buscar
         <input type="text" id="buscar" placeholder="Estudiante o motivo">
       </label>
-      <span class="espacio"></span>
-      <button class="boton-principal" id="boton-registrar" hidden>Registrar justificación</button>
     </div>
 
     <div class="dos-columnas">
@@ -48,15 +68,16 @@
         <p class="canal">Seleccione una justificación de la lista.</p>
       </div>
     </div>
+    </section>
 
     <dialog class="modal" id="modal-justificar">
   <form id="form-justificar" novalidate>
-    <div class="modal-cabecera"><h2>Registrar justificación</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+    <div class="modal-cabecera"><h2>Justificar</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
     <div class="modal-cuerpo formulario">
-      <p class="completo leyenda">Registre la justificación que trajo el apoderado y adjunte el documento.
-        Quedará pendiente hasta que la dirección o el tutor la revisen.</p>
-      <div><label>DNI del estudiante<input name="dni" inputmode="numeric" maxlength="8" required></label></div>
-      <div><label>Fecha de la falta o tardanza<input name="fecha" type="date" required></label></div>
+      <p class="completo" id="justificar-alumno"></p>
+      <p class="completo leyenda" id="justificar-nota"></p>
+      <input type="hidden" name="dni">
+      <input type="hidden" name="fecha">
       <div class="completo"><label>Motivo<select name="motivo">
         <option>Salud (con certificado médico)</option>
         <option>Salud (sin certificado)</option>
@@ -73,7 +94,7 @@
         <span class="ayuda">En el celular puede tomarle una foto al documento</span></label></div>
       <p class="mensaje-error completo"></p>
     </div>
-    <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Registrar</button></div>
+    <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit" id="boton-justificar">Registrar</button></div>
   </form>
 </dialog>
 

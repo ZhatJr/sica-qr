@@ -1,23 +1,28 @@
 /* ===========================================================
    V07 · Justificaciones (RF-05, RF-06)
-   CU-05: el auxiliar (o el administrador) registra la justificación con su
-          documento de sustento; queda PENDIENTE.
-   CU-06: la dirección o el tutor de la sección la aprueban o rechazan.
-   API: GET /api/justificaciones · POST /api/justificaciones (multipart)
-        PUT /api/justificaciones/{id}/revision · GET /api/justificaciones/{id}/documento
+   «Por justificar»: el sistema lista las tardanzas e inasistencias sin justificar
+   que siguen dentro del plazo; se elige una y se adjunta el documento.
+   CU-05: lo que registra el auxiliar queda PENDIENTE.
+   CU-06: la dirección, el administrador o el tutor la aprueban o rechazan;
+          si la registra la dirección o el administrador, queda aprobada en el acto.
+   API: GET /api/justificaciones · GET /api/justificaciones/por-justificar
+        POST /api/justificaciones (multipart) · PUT /api/justificaciones/{id}/revision
+        GET /api/justificaciones/{id}/documento
    =========================================================== */
 
 let justificaciones = [];
+let faltas = [];
 let seleccionada = null;
 let rol = null;
+const APRUEBAN_AL_REGISTRAR = ['DIRECCION', 'ADMINISTRADOR'];
 
 async function iniciar() {
   const usuario = await iniciarPagina('justificaciones');
   rol = usuario.rol;
-  // Quien registra ve primero todas las del mes; quien revisa, las pendientes
-  const registra = ['ADMINISTRADOR', 'AUXILIAR'].includes(rol);
-  document.getElementById('estado').value = registra ? '' : 'PENDIENTE';
-  document.getElementById('mes').value = registra ? hoyIso().substring(0, 7) : '';
+  const registra = ['ADMINISTRADOR', 'AUXILIAR', 'DIRECCION'].includes(rol);
+  // Quien revisa ve primero las pendientes; el auxiliar, todas las suyas del mes
+  document.getElementById('estado').value = rol === 'AUXILIAR' ? '' : 'PENDIENTE';
+  document.getElementById('mes').value = rol === 'AUXILIAR' ? hoyIso().substring(0, 7) : '';
   ['estado', 'mes'].forEach(id => document.getElementById(id).addEventListener('change', mostrarLista));
   document.getElementById('buscar').addEventListener('input', mostrarLista);
   document.getElementById('lista').addEventListener('click', elegir);
@@ -25,29 +30,77 @@ async function iniciar() {
   document.getElementById('form-rechazo').addEventListener('submit', rechazar);
 
   if (registra) {
-    const boton = document.getElementById('boton-registrar');
-    boton.hidden = false;
-    boton.addEventListener('click', () => {
-      const form = document.getElementById('form-justificar');
-      form.reset();
-      form.fecha.value = hoyIso();
-      form.fecha.max = hoyIso();
-      form.querySelector('.mensaje-error').textContent = '';
-      abrirModal('modal-justificar');
-    });
+    document.getElementById('pestanas').hidden = false;
+    document.getElementById('pestanas').addEventListener('click', cambiarPestana);
+    document.getElementById('buscar-faltas').addEventListener('input', mostrarFaltas);
+    document.getElementById('filas-faltas').addEventListener('click', abrirJustificar);
     document.getElementById('form-justificar').addEventListener('submit', registrar);
+    mostrarPestana('por-justificar');
   }
   await cargar();
 }
 
+function cambiarPestana(evento) {
+  const boton = evento.target.closest('button[data-pestana]');
+  if (boton) mostrarPestana(boton.dataset.pestana);
+}
+
+function mostrarPestana(nombre) {
+  document.querySelectorAll('#pestanas button').forEach(b => b.classList.toggle('activo', b.dataset.pestana === nombre));
+  document.querySelectorAll('[data-panel]').forEach(p => { p.hidden = p.dataset.panel !== nombre; });
+}
+
 async function cargar() {
   try {
-    justificaciones = await api('/justificaciones');
+    const conFaltas = !document.getElementById('pestanas').hidden;
+    [justificaciones, faltas] = await Promise.all([
+      api('/justificaciones'),
+      conFaltas ? api('/justificaciones/por-justificar') : Promise.resolve([])
+    ]);
     mostrarLista();
+    mostrarFaltas();
     if (seleccionada) mostrarDetalle();
   } catch (error) {
     avisar(error.message, 'error');
   }
+}
+
+/* ---------- Por justificar ---------- */
+
+function mostrarFaltas() {
+  const texto = document.getElementById('buscar-faltas').value.trim().toLowerCase();
+  const lista = faltas.filter(f => !texto || `${f.estudiante} ${f.seccion} ${f.dni}`.toLowerCase().includes(texto));
+  document.getElementById('cuenta-faltas').textContent = faltas.length || '';
+  document.getElementById('leyenda-faltas').textContent = APRUEBAN_AL_REGISTRAR.includes(rol)
+    ? 'Al justificar desde su cuenta, la justificación queda aprobada en el mismo paso.'
+    : 'La justificación que registre quedará pendiente hasta que la dirección o el tutor la revisen.';
+  document.getElementById('filas-faltas').innerHTML = lista.length ? lista.map(f => `<tr>
+    <td class="nw">${fmtFecha(f.fecha)}</td>
+    <td>${esc(f.estudiante)}<br><small class="canal">DNI ${esc(f.dni)}</small></td>
+    <td class="nw">${esc(f.seccion)}</td>
+    <td>${chipEstado(f.estado)}${f.hora ? ` <small class="canal">${esc(f.hora)}</small>` : ''}</td>
+    <td class="nw">${fmtFecha(f.plazoHasta)}</td>
+    <td><button class="boton-secundario boton-chico" data-registro="${f.idRegistro}">Justificar</button></td>
+  </tr>`).join('') : filaVacia(6, 'No hay tardanzas ni inasistencias por justificar dentro del plazo.');
+}
+
+function abrirJustificar(evento) {
+  const boton = evento.target.closest('button[data-registro]');
+  if (!boton) return;
+  const f = faltas.find(x => x.idRegistro === Number(boton.dataset.registro));
+  const form = document.getElementById('form-justificar');
+  form.reset();
+  form.dni.value = f.dni;
+  form.fecha.value = f.fecha;
+  form.querySelector('.mensaje-error').textContent = '';
+  document.getElementById('justificar-alumno').innerHTML =
+    `<strong>${esc(f.estudiante)}</strong> · ${esc(f.seccion)}<br>${TEXTO_ESTADO[f.estado]} del ${fmtFechaLarga(f.fecha)}`;
+  const aprueba = APRUEBAN_AL_REGISTRAR.includes(rol);
+  document.getElementById('justificar-nota').textContent = aprueba
+    ? 'Adjunte el documento que trajo el apoderado. Quedará aprobada al registrarla.'
+    : 'Adjunte el documento que trajo el apoderado. Quedará pendiente hasta que la dirección o el tutor la revisen.';
+  document.getElementById('boton-justificar').textContent = aprueba ? 'Registrar y aprobar' : 'Registrar';
+  abrirModal('modal-justificar');
 }
 
 function mostrarLista() {
@@ -59,6 +112,7 @@ function mostrarLista() {
     (!texto || `${j.estudiante} ${j.motivo}`.toLowerCase().includes(texto)));
 
   const pendientes = justificaciones.filter(j => j.estado === 'PENDIENTE').length;
+  document.getElementById('cuenta-pendientes').textContent = pendientes || '';
   document.getElementById('subtitulo').textContent = pendientes
     ? `${pendientes} ${pendientes === 1 ? 'justificación pendiente' : 'justificaciones pendientes'} de revisión`
     : 'No hay justificaciones pendientes de revisión';
@@ -85,7 +139,7 @@ function mostrarDetalle() {
   const j = justificaciones.find(x => x.idJustificacion === seleccionada);
   if (!j) return;
   const estadoAsistencia = (TEXTO_ESTADO[j.estadoAsistencia] || '').toLowerCase();
-  const revisa = ['DIRECCION', 'DOCENTE'].includes(rol) && j.estado === 'PENDIENTE';
+  const revisa = ['DIRECCION', 'ADMINISTRADOR', 'DOCENTE'].includes(rol) && j.estado === 'PENDIENTE';
   let resultado = '';
   if (j.estado === 'APROBADA') {
     resultado = `<p class="advertencia">El registro sigue figurando como ${estadoAsistencia}, ahora justificada,
@@ -170,11 +224,14 @@ async function registrar(evento) {
   try {
     const creada = await api('/justificaciones', 'POST', new FormData(form));
     cerrarModal('modal-justificar');
-    avisar(`Justificación de ${creada.estudiante} registrada; queda pendiente de revisión`, 'ok');
+    avisar(creada.estado === 'APROBADA'
+      ? `Justificación de ${creada.estudiante} registrada y aprobada`
+      : `Justificación de ${creada.estudiante} registrada; queda pendiente de revisión`, 'ok');
     seleccionada = creada.idJustificacion;
     document.getElementById('estado').value = '';
     document.getElementById('mes').value = creada.fechaFalta.substring(0, 7);
     await cargar();
+    mostrarPestana('registradas');
   } catch (e) {
     error.textContent = e.message;
   }

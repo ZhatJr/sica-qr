@@ -753,6 +753,10 @@ dialog.modal::backdrop { background: rgba(14, 30, 22, .45); }
   color: var(--tinta-suave); border-bottom: 3px solid transparent; margin-bottom: -1px;
 }
 .pestanas-pagina button.activo { color: var(--marca); font-weight: 600; border-bottom-color: var(--marca); }
+.pestanas-pagina .cuenta:not(:empty) {
+  display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 4px; border-radius: 10px;
+  font-size: 12px; font-weight: 600; text-align: center; background: var(--marca-clara); color: var(--marca-oscura);
+}
 
 /* ---------- Calendario ---------- */
 .calendario { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }

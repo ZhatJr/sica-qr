@@ -18,9 +18,18 @@ const ATAJOS = [
     } },
   { pagina: 'consulta', icono: 'tabla', titulo: 'Consulta de asistencia', texto: 'Buscar por sección y fechas, y descargar en Excel', roles: TODOS },
   { pagina: 'historial', icono: 'reloj', titulo: 'Historial por alumno', texto: 'Asistencia del año de un estudiante', roles: TODOS },
-  { pagina: 'justificaciones', icono: 'documento', titulo: 'Justificaciones', roles: ['ADMINISTRADOR', 'AUXILIAR'],
-    texto: 'Registrar la justificación que trae el apoderado' },
-  { pagina: 'justificaciones', icono: 'documento', titulo: 'Justificaciones', roles: ['DOCENTE', 'DIRECCION'],
+  { pagina: 'justificaciones', icono: 'documento', titulo: 'Justificaciones', roles: ['ADMINISTRADOR', 'DIRECCION'],
+    contar: async () => {
+      const [faltas, lista] = await Promise.all([api('/justificaciones/por-justificar'), api('/justificaciones')]);
+      const pendientes = lista.filter(j => j.estado === 'PENDIENTE').length;
+      return `${faltas.length} por justificar · ${pendientes} por revisar`;
+    } },
+  { pagina: 'justificaciones', icono: 'documento', titulo: 'Justificaciones', roles: ['AUXILIAR'],
+    contar: async () => {
+      const faltas = await api('/justificaciones/por-justificar');
+      return faltas.length ? `${faltas.length} tardanzas e inasistencias por justificar` : 'Nada por justificar';
+    } },
+  { pagina: 'justificaciones', icono: 'documento', titulo: 'Justificaciones', roles: ['DOCENTE'],
     contar: async () => {
       const pendientes = (await api('/justificaciones')).filter(j => j.estado === 'PENDIENTE').length;
       return pendientes ? `${pendientes} por revisar` : 'No hay justificaciones por revisar';

@@ -12,6 +12,15 @@ fetch('/api/auth/sesion').then(r => {
   if (r.ok) window.location.href = 'panel.html';
 });
 
+// Enter en el usuario pasa a la contraseña, sin usar el mouse
+document.getElementById('usuario').addEventListener('keydown', (evento) => {
+  const clave = document.getElementById('clave');
+  if (evento.key === 'Enter' && !clave.value) {
+    evento.preventDefault();
+    clave.focus();
+  }
+});
+
 formulario.addEventListener('submit', async (evento) => {
   evento.preventDefault();
   cajaError.hidden = true;
@@ -35,6 +44,7 @@ formulario.addEventListener('submit', async (evento) => {
     // Mensaje generico del servidor para cualquier credencial invalida
     mostrarError(error.message);
     document.getElementById('clave').value = '';
+    document.getElementById('clave').focus();
   } finally {
     botonEntrar.disabled = false;
     botonEntrar.textContent = 'Entrar';
