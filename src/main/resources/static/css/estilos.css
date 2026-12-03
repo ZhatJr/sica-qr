@@ -874,7 +874,11 @@ dialog.modal-confirmar { width: min(440px, calc(100vw - 32px)); }
 /* ---------- Carné impreso con foto ---------- */
 @media print {
   .tarjeta-impresa { display: grid; grid-template-columns: 22mm 1fr; gap: 3mm; text-align: left; align-items: center; }
-  .tarjeta-impresa .foto-carne { width: 22mm; height: 27mm; object-fit: cover; border-radius: 2mm; background: #eee; }
+  .tarjeta-impresa .foto-carne {
+    position: relative; width: 22mm; height: 27mm; border-radius: 2mm; overflow: hidden; background: #e3efed;
+    display: flex; align-items: center; justify-content: center; font-size: 15pt; font-weight: 700; color: #0a6c62;
+  }
+  .tarjeta-impresa .foto-carne img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .tarjeta-impresa .qr-carne { grid-column: 1 / -1; justify-self: center; width: 36mm !important; height: 36mm !important; }
   .tarjeta-impresa .ie { font-size: 8pt; color: #0a6c62; font-weight: 700; }
 }

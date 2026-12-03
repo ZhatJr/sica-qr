@@ -150,7 +150,8 @@ function imprimir(lista) {
   const zona = document.getElementById('zona-impresion');
   zona.innerHTML = conCredencial.map(e => `
     <div class="tarjeta-impresa">
-      <img class="foto-carne" src="/api/estudiantes/${e.idEstudiante}/foto" alt="" onerror="this.style.visibility='hidden'">
+      <div class="foto-carne"><span>${esc(iniciales(e.nombreCompleto))}</span>
+        <img src="/api/estudiantes/${e.idEstudiante}/foto" alt=""></div>
       <div>
         <span class="ie">I.E. N.° 14762 Luciano Castillo Colonna</span>
         <strong>${esc(e.nombreCompleto)}</strong>
@@ -159,10 +160,21 @@ function imprimir(lista) {
       <img class="qr-carne" src="/api/credenciales/${encodeURIComponent(e.token)}/qr" alt="">
     </div>`).join('');
 
-  // Imprime cuando terminan de cargar las imagenes
+  // Imprime cuando terminan de cargar las imágenes; sin foto, quedan las iniciales
   const imagenes = [...zona.querySelectorAll('img')];
-  Promise.all(imagenes.map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })))
-    .then(() => window.print());
+  Promise.all(imagenes.map(img => img.complete ? null : new Promise(r => {
+    img.addEventListener('load', r);
+    img.addEventListener('error', r);
+  }))).then(() => {
+    zona.querySelectorAll('.foto-carne img').forEach(img => { img.hidden = !img.naturalWidth; });
+    window.print();
+  });
+}
+
+/* «Alvarado Sosa, Luciana Valeria» → «LA» */
+function iniciales(nombreCompleto) {
+  const [apellidos = '', nombres = ''] = nombreCompleto.split(',');
+  return (nombres.trim().charAt(0) + apellidos.trim().charAt(0)).toUpperCase();
 }
 
 iniciar();
