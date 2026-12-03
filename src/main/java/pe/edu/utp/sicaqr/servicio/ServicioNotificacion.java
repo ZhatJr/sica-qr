@@ -86,13 +86,23 @@ public class ServicioNotificacion {
 
         Estudiante estudiante = registro.getMatricula().getEstudiante();
         destinatario(estudiante).ifPresent(apoderado -> {
-            String mensaje = ClasificadorAsistencia.TARDANZA.equals(estado)
-                    ? INSTITUCION + ": " + estudiante.getNombres() + " ingresó con tardanza hoy "
+            String mensaje;
+            if (ClasificadorAsistencia.TARDANZA.equals(estado)) {
+                mensaje = INSTITUCION + ": " + estudiante.getNombres() + " ingresó con tardanza hoy "
                         + Formato.fecha(registro.getFechaAsistencia()) + " a las "
-                        + Formato.hora(registro.getCapturadoEn()) + "."
-                    : INSTITUCION + ": " + estudiante.getNombres() + " no registró su ingreso hoy "
+                        + Formato.hora(registro.getCapturadoEn()) + ".";
+            } else if (registro.getIngresoTardioEn() != null) {
+                // Vino, pero después de la hora de corte
+                mensaje = INSTITUCION + ": " + estudiante.getNombres() + " ingresó hoy "
+                        + Formato.fecha(registro.getFechaAsistencia()) + " a las "
+                        + Formato.hora(registro.getIngresoTardioEn())
+                        + ", después de la hora de corte, por lo que queda como inasistencia. "
+                        + "Si hubo un motivo justificado, acérquese a la dirección.";
+            } else {
+                mensaje = INSTITUCION + ": " + estudiante.getNombres() + " no registró su ingreso hoy "
                         + Formato.fecha(registro.getFechaAsistencia())
                         + ". Si faltó por un motivo justificado, acérquese a la dirección.";
+            }
 
             Notificacion aviso = nuevoAviso(apoderado, estado, mensaje);
             aviso.setRegistro(registro);
@@ -118,7 +128,8 @@ public class ServicioNotificacion {
 
     /**
      * Anula los avisos aún no enviados de un registro. Se usa cuando una inasistencia
-     * automática se reemplaza por una lectura que llegó tarde desde la cola sin conexión.
+     * automática cambia: llegó una lectura de la cola sin conexión o el estudiante
+     * llegó después del corte (el aviso nuevo dice la hora en que ingresó).
      */
     @Transactional
     public void anularPendientes(RegistroAsistencia registro) {

@@ -246,6 +246,9 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
             registro.setIngresoTardioEn(capturadoEn);
             registro.setRevisionReloj(revisionReloj);
             registroRepositorio.save(registro);
+            // El aviso de «no registró su ingreso» se cambia por uno con la hora en que llegó
+            servicioNotificacion.anularPendientes(registro);
+            servicioNotificacion.prepararPorRegistro(registro);
             auditoria.registrar(usuario.idUsuario(), "UPDATE", "registro_asistencia", registro.getIdRegistro(),
                     Map.of("ingreso_tardio", Formato.hora(capturadoEn), "metodo", metodo), ip);
             return aResultado(registro, "Llegó después de la hora de corte: queda como inasistencia, "
@@ -266,7 +269,7 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
         registroRepositorio.save(registro);
 
         servicioNotificacion.anularPendientes(registro);
-        servicioNotificacion.prepararPorRegistro(registro);
+        servicioNotificacion.prepararPorIngreso(registro);
         servicioAlertas.evaluarMatricula(registro.getMatricula(), registro.getFechaAsistencia());
 
         auditoria.registrar(usuario.idUsuario(), "UPDATE", "registro_asistencia", registro.getIdRegistro(),

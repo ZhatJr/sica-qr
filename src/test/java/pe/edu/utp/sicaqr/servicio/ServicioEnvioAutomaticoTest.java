@@ -81,12 +81,14 @@ class ServicioEnvioAutomaticoTest {
     void modoDemostracion() {
         Notificacion escaneo = aviso("QR", "951234501");
         Notificacion delCierre = aviso("AUTOMATICO", "951234502");
-        cola(escaneo, delCierre);
+        Notificacion llegoDespuesDelCorte = aviso("AUTOMATICO", "951234503");
+        llegoDespuesDelCorte.getRegistro().setIngresoTardioEn(AHORA.minusMinutes(2));
+        cola(escaneo, delCierre, llegoDespuesDelCorte);
         when(cliente.enviar(anyString(), anyString())).thenReturn(ClienteWhatsApp.Resultado.ok());
 
-        assertEquals(1, servicio("TOKEN", "987 000 111").enviarPendientes(AHORA));
+        assertEquals(2, servicio("TOKEN", "987 000 111").enviarPendientes(AHORA));
 
-        verify(cliente, times(1)).enviar(eq("987 000 111"), anyString());
+        verify(cliente, times(2)).enviar(eq("987 000 111"), anyString());
         assertEquals("987 000 111", escaneo.getDestino());
         assertEquals(ServicioNotificacion.PENDIENTE, delCierre.getEstado());
     }

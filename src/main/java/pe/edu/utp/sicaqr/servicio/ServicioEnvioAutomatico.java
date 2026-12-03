@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import pe.edu.utp.sicaqr.modelo.Notificacion;
+import pe.edu.utp.sicaqr.modelo.RegistroAsistencia;
 import pe.edu.utp.sicaqr.repositorio.NotificacionRepositorio;
 
 import java.time.LocalDateTime;
@@ -92,13 +93,16 @@ public class ServicioEnvioAutomatico {
 
     /**
      * En una demostración solo salen solos los avisos de los ingresos que se registran
-     * (QR o DNI): así las inasistencias del cierre diario y las alertas no llenan el celular
-     * de prueba con un mensaje por cada estudiante. Fuera de la demostración salen todos.
+     * (QR o DNI, también si llegó después del corte): así las inasistencias del cierre
+     * diario y las alertas no llenan el celular de prueba con un mensaje por cada
+     * estudiante. Fuera de la demostración salen todos.
      */
     private boolean seEnviaSolo(Notificacion aviso) {
         if (!configuracion.modoDemostracion()) {
             return true;
         }
-        return aviso.getRegistro() != null && !"AUTOMATICO".equals(aviso.getRegistro().getMetodoRegistro());
+        RegistroAsistencia registro = aviso.getRegistro();
+        return registro != null
+                && (!"AUTOMATICO".equals(registro.getMetodoRegistro()) || registro.getIngresoTardioEn() != null);
     }
 }
