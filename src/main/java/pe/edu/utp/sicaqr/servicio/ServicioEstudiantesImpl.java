@@ -269,6 +269,9 @@ public class ServicioEstudiantesImpl implements ServicioEstudiantes {
             Files.createDirectories(directorioFotos);
             String nombre = estudiante.getIdEstudiante() + "." + extension;
             Files.write(directorioFotos.resolve(nombre), contenido);
+            if (StringUtils.isNotBlank(estudiante.getFotoUrl()) && !nombre.equals(estudiante.getFotoUrl())) {
+                borrarArchivoFoto(estudiante.getFotoUrl());   // la anterior tenía otro formato (JPG / PNG)
+            }
             estudiante.setFotoUrl(nombre);
             estudianteRepositorio.save(estudiante);
         } catch (IOException e) {
@@ -276,6 +279,28 @@ public class ServicioEstudiantesImpl implements ServicioEstudiantes {
         }
         auditoria.registrar(administrador.idUsuario(), "UPDATE", "estudiante", idEstudiante,
                 Map.of("accion", "foto"), ip);
+    }
+
+    @Override
+    @Transactional
+    public void eliminarFoto(Long idEstudiante, UsuarioSesion administrador, String ip) {
+        Estudiante estudiante = buscar(idEstudiante);
+        if (StringUtils.isBlank(estudiante.getFotoUrl())) {
+            throw new ReglaNegocioException("El estudiante no tiene foto");
+        }
+        borrarArchivoFoto(estudiante.getFotoUrl());
+        estudiante.setFotoUrl(null);
+        estudianteRepositorio.save(estudiante);
+        auditoria.registrar(administrador.idUsuario(), "UPDATE", "estudiante", idEstudiante,
+                Map.of("accion", "foto eliminada"), ip);
+    }
+
+    private void borrarArchivoFoto(String nombre) {
+        try {
+            Files.deleteIfExists(directorioFotos.resolve(Path.of(nombre).getFileName()));
+        } catch (IOException e) {
+            // Si el archivo no se puede borrar, igual deja de mostrarse: la ficha ya no lo apunta
+        }
     }
 
     @Override

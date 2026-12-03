@@ -24,6 +24,7 @@ async function iniciar() {
   document.getElementById('foto-elegir').addEventListener('click', () => document.querySelector('#form-foto [name=foto]').click());
   document.querySelector('#form-foto [name=foto]').addEventListener('change', elegirFoto);
   document.getElementById('foto-imagen').addEventListener('error', () => mostrarFoto(null, 'No se pudo cargar la foto', 'Elegir foto'));
+  document.getElementById('foto-eliminar').addEventListener('click', eliminarFoto);
   document.getElementById('modal-foto').addEventListener('close', liberarVistaPrevia);
   document.getElementById('buscar').addEventListener('input', pintar);
   document.getElementById('filtro-seccion').addEventListener('change', pintar);
@@ -162,6 +163,7 @@ function abrirFoto() {
     mostrarFoto(null, 'Todavía no tiene foto', 'Elegir foto');
   }
   document.getElementById('foto-guardar').hidden = true;
+  document.getElementById('foto-eliminar').hidden = !seleccionado.tieneFoto;
   document.getElementById('foto-cerrar').textContent = 'Cerrar';
   abrirModal('modal-foto');
 }
@@ -193,6 +195,7 @@ function elegirFoto() {
   liberarVistaPrevia();
   vistaPrevia = URL.createObjectURL(archivo);
   mostrarFoto(vistaPrevia, 'Vista previa: todavía no se guarda', 'Elegir otra');
+  document.getElementById('foto-eliminar').hidden = true;
   const guardar = document.getElementById('foto-guardar');
   guardar.hidden = false;
   guardar.textContent = seleccionado.tieneFoto ? 'Reemplazar foto' : 'Guardar foto';
@@ -202,6 +205,20 @@ function elegirFoto() {
 function liberarVistaPrevia() {
   if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
   vistaPrevia = null;
+}
+
+async function eliminarFoto() {
+  const nombre = `${seleccionado.nombres} ${seleccionado.apellidos}`;
+  if (!(await confirmar(`¿Eliminar la foto de ${nombre}? Al escanear su QR ya no se mostrará la foto.`,
+    { titulo: 'Eliminar foto', aceptar: 'Eliminar', peligro: true }))) return;
+  try {
+    await api(`/admin/estudiantes/${seleccionado.idEstudiante}/foto`, 'DELETE');
+    cerrarModal('modal-foto');
+    avisar('Foto eliminada', 'ok');
+    await cargar();
+  } catch (e) {
+    document.querySelector('#form-foto .mensaje-error').textContent = e.message;
+  }
 }
 
 async function subirFoto(evento) {

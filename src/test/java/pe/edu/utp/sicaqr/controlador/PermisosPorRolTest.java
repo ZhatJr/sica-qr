@@ -27,6 +27,7 @@ import pe.edu.utp.sicaqr.servicio.ServicioUsuarios;
 import java.util.List;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -85,6 +86,15 @@ class PermisosPorRolTest {
                 .andExpect(jsonPath("$.mensaje").value("Su rol no tiene permiso para esta operación"));
         mvc.perform(get("/api/admin/estudiantes").with(sesion("DOCENTE")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("Solo el administrador quita la foto de un estudiante")
+    void eliminarFoto() throws Exception {
+        mvc.perform(delete("/api/admin/estudiantes/4/foto").with(sesion("AUXILIAR")))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/api/admin/estudiantes/4/foto").with(sesion("ADMINISTRADOR")))
+                .andExpect(status().isNoContent());
     }
 
     @Test

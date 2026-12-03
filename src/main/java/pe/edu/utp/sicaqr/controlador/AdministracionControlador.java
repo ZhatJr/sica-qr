@@ -128,6 +128,13 @@ public class AdministracionControlador {
         return ResponseEntity.noContent().build();
     }
 
+    /** DELETE /api/admin/estudiantes/4/foto */
+    @DeleteMapping("/estudiantes/{id}/foto")
+    public ResponseEntity<Void> eliminarFoto(@PathVariable Long id, HttpServletRequest request) {
+        servicioEstudiantes.eliminarFoto(id, ControlAcceso.usuarioActual(), request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
     // ---------- Secciones y tutores (V11) ----------
 
     @GetMapping("/asignaciones")

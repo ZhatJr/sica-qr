@@ -163,6 +163,7 @@ El servicio no escribe SQL: le pide los datos a la interfaz y Spring genera la c
 | PUT | `/api/credenciales/{id}/revocar` | Administrador | RF-11 |
 | GET | `/api/credenciales/{token}/qr` | Administrador | RF-11 |
 | GET | `/api/estudiantes/{id}/foto` | Administrador, Auxiliar | RF-01 |
+| DELETE | `/api/admin/estudiantes/{id}/foto` | Administrador | RF-11 |
 | POST | `/api/asistencias/qr` | Auxiliar | RF-01, RF-02, RF-03 |
 | POST | `/api/asistencias/dni` | Auxiliar | RF-10 |
 | GET | `/api/asistencias` · `/api/asistencias/historial` | Todos (el docente, solo sus secciones) | RF-04 |
@@ -230,7 +231,7 @@ mvn test
 | Unitaria | `CorreccionRelojTest` | La hora de un celular atrasado o adelantado se corrige; más de 10 minutos de diferencia queda para revisión |
 | Parametrizada | `EvaluadorAlertasTest` | Tabla de decisión de los niveles de alerta por tardanzas e inasistencias (incluye días seguidos) |
 | Parametrizada | `PoliticaClaveTest` | La clave temporal cumple la política; se rechazan claves cortas, solo letras o solo números |
-| Unitaria | `AvisoYFotoTest` | Enlace de WhatsApp con el 51 y el mensaje codificado; texto «justificada»; formato de la foto y del documento de sustento por sus bytes |
+| Unitaria | `AvisoYFotoTest` | Enlace de WhatsApp con el 51 y el mensaje codificado; solo un celular peruano válido arma el enlace; texto «justificada»; formato de la foto y del documento de sustento por sus bytes |
 | Con dobles (Mockito) | `ServicioCierreDiarioTest` | La inasistencia automática solo se crea a quien no tiene registro, respeta la hora de corte de cada nivel, no se duplica y no se genera en feriados ni fines de semana |
 | Integración (MockMvc) | `PermisosPorRolTest` | Sin sesión 401; cada rol solo usa sus rutas (403 en las demás), con Spring Security activo |
 

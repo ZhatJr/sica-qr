@@ -28,6 +28,9 @@ public interface ServicioEstudiantes {
     /** Guarda la foto del estudiante (JPG o PNG, máximo 2 MB). */
     void guardarFoto(Long idEstudiante, byte[] contenido, String tipo, UsuarioSesion administrador, String ip);
 
+    /** Quita la foto del estudiante y borra el archivo. */
+    void eliminarFoto(Long idEstudiante, UsuarioSesion administrador, String ip);
+
     /** Foto del estudiante, o null si no tiene. */
     byte[] leerFoto(Long idEstudiante);
 }
