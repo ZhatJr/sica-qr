@@ -5,6 +5,7 @@ import pe.edu.utp.sicaqr.dto.DocumentoAdjunto;
 import pe.edu.utp.sicaqr.dto.EnvioPeticion;
 import pe.edu.utp.sicaqr.dto.JustificacionDto;
 import pe.edu.utp.sicaqr.dto.JustificacionPeticion;
+import pe.edu.utp.sicaqr.dto.EstadoEnvioDto;
 import pe.edu.utp.sicaqr.dto.NotificacionDto;
 import pe.edu.utp.sicaqr.dto.PorJustificarDto;
 import pe.edu.utp.sicaqr.dto.RevisionPeticion;
@@ -51,4 +52,7 @@ public interface ServicioSeguimiento {
 
     /** Marca el aviso como enviado o fallido después de enviarlo por WhatsApp (RF-06). */
     NotificacionDto registrarEnvio(Long idNotificacion, EnvioPeticion peticion, UsuarioSesion usuario, String ip);
+
+    /** Modo de envío de los avisos: automático por la Cloud API de Meta o manual. */
+    EstadoEnvioDto estadoEnvio();
 }

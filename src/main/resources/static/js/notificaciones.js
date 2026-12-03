@@ -7,7 +7,7 @@
 
 let notificaciones = [];
 let fallando = null;
-const NOMBRE_TIPO = { TARDANZA: 'Tardanza', INASISTENCIA: 'Inasistencia', ALERTA: 'Alerta de asistencia' };
+const NOMBRE_TIPO = { PUNTUAL: 'Ingreso', TARDANZA: 'Tardanza', INASISTENCIA: 'Inasistencia', ALERTA: 'Alerta de asistencia' };
 
 async function iniciar() {
   await iniciarPagina('notificaciones');
@@ -16,6 +16,40 @@ async function iniciar() {
   document.getElementById('buscar').addEventListener('input', mostrarTabla);
   document.getElementById('cola').addEventListener('click', accionAviso);
   document.getElementById('form-fallo').addEventListener('submit', marcarFallo);
+  await mostrarModo();
+  await cargar();
+  // Con el envío automático, la lista se actualiza sola para ver salir los avisos
+  if (modo && modo.automatico) setInterval(cargarSinMolestar, 10000);
+}
+
+/* Envío automático (Cloud API de Meta) o manual (desde el celular del colegio) */
+let modo = null;
+async function mostrarModo() {
+  try {
+    modo = await api('/notificaciones/envio');
+  } catch (e) {
+    return;
+  }
+  const aviso = document.getElementById('modo-envio');
+  aviso.hidden = false;
+  if (!modo.automatico) {
+    aviso.className = 'modo-envio manual';
+    aviso.innerHTML = '<strong>Envío manual.</strong> Cada aviso se envía desde el celular del colegio.';
+    return;
+  }
+  aviso.className = 'modo-envio automatico';
+  aviso.innerHTML = `<strong>Envío automático activo.</strong> Los avisos salen solos unos segundos después del registro${
+    modo.avisaIngreso ? ', también los ingresos puntuales' : ''}.${
+    modo.numeroDemo ? ` <span class="marca marca-alerta">Demostración: todos van al ${esc(modo.numeroDemo)}</span>` : ''}`;
+  document.getElementById('pasos-envio').innerHTML = 'Aquí quedan los avisos que no salieron solos: los que Meta '
+    + 'rechazó (<span class="muestra-fallida">borde rojo</span>, con el motivo) y los de días anteriores. '
+    + 'Puede enviarlos a mano con «Abrir WhatsApp» o «Volver a intentar».'
+    + (modo.numeroDemo ? ' En la demostración, las inasistencias del cierre y las alertas no salen solas.' : '');
+}
+
+/* Recarga periódica: no la hace mientras hay una ventana abierta */
+async function cargarSinMolestar() {
+  if (document.querySelector('dialog[open]') || document.hidden) return;
   await cargar();
 }
 
@@ -150,7 +184,8 @@ function mostrarTabla() {
           <td>${esc(n.apoderado)}</td>
           <td class="canal">${esc(n.destino)}</td>
           <td>${chipEstado(n.estado)}${n.detalleError ? `<br><small class="canal">${esc(n.detalleError)}</small>` : ''}</td>
-          <td class="canal">${n.enviadoPor ? `${esc(n.enviadoPor)}<br>${fmtFechaHora(n.enviadaEn || n.creadaEn)}` : '—'}</td>
+          <td class="canal">${n.enviadoPor ? `${esc(n.enviadoPor)}<br>${fmtFechaHora(n.enviadaEn || n.creadaEn)}`
+            : n.enviadaEn ? `Automático<br>${fmtFechaHora(n.enviadaEn)}` : '—'}</td>
         </tr>`).join('')
     : filaVacia(7);
 }

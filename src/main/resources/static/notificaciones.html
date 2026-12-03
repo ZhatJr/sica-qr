@@ -23,6 +23,8 @@
       </div>
       <span class="pastilla-conexion" id="conexion">Conectado</span>
     </header>
+    <p class="modo-envio" id="modo-envio" hidden></p>
+
     <div class="resumen">
       <div class="dato tardanza"><strong id="pendientes">–</strong><span>Por enviar</span></div>
       <div class="dato falta"><strong id="fallidas">–</strong><span>No se pudieron enviar</span></div>
@@ -36,7 +38,7 @@
     </nav>
 
     <section data-panel="cola">
-      <p class="leyenda pasos-envio">Desde el celular del colegio: <strong>1.</strong> toque «Abrir WhatsApp», el mensaje
+      <p class="leyenda pasos-envio" id="pasos-envio">Desde el celular del colegio: <strong>1.</strong> toque «Abrir WhatsApp», el mensaje
         ya está escrito; <strong>2.</strong> envíelo; <strong>3.</strong> vuelva y marque si se envió.
         Los que tienen <span class="muestra-fallida">borde rojo</span> ya se intentaron y no salieron; se pueden volver a intentar.</p>
       <ul class="cola-avisos" id="cola"></ul>
@@ -56,6 +58,7 @@
         <label>Motivo
           <select id="tipo">
             <option value="">Todos</option>
+            <option value="PUNTUAL">Ingreso</option>
             <option value="TARDANZA">Tardanza</option>
             <option value="INASISTENCIA">Inasistencia</option>
             <option value="ALERTA">Alerta</option>

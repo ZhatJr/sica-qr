@@ -180,6 +180,7 @@ class PermisosPorRolTest {
         mvc.perform(get("/api/alertas").with(sesion("DOCENTE"))).andExpect(status().isOk());
         mvc.perform(get("/api/notificaciones").with(sesion("DOCENTE"))).andExpect(status().isForbidden());
         mvc.perform(get("/api/notificaciones").with(sesion("AUXILIAR"))).andExpect(status().isOk());
+        mvc.perform(get("/api/notificaciones/envio").with(sesion("DOCENTE"))).andExpect(status().isForbidden());
     }
 
     @Test

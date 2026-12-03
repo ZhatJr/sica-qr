@@ -213,7 +213,7 @@ public class ServicioAsistenciaImpl implements ServicioAsistencia {
         auditoria.registrar(usuario.idUsuario(), "INSERT", "registro_asistencia", registro.getIdRegistro(),
                 Map.of("estudiante", estudiante.getCodigo(), "estado", estado, "metodo", metodo), ip);
 
-        servicioNotificacion.prepararPorRegistro(registro);
+        servicioNotificacion.prepararPorIngreso(registro);
         servicioAlertas.evaluarMatricula(matricula, fecha);
 
         return aResultado(registro, mensajeSegunEstado(estado));

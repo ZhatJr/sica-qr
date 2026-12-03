@@ -869,6 +869,12 @@ dialog.modal-confirmar { width: min(440px, calc(100vw - 32px)); }
 .cola-grupo:not(:first-child) { margin-top: 12px; padding-top: 14px; border-top: 1px dashed var(--linea); }
 .cola-grupo strong { color: var(--tinta); }
 .cola-grupo span { display: block; font-size: 12.5px; margin-top: 2px; }
+.modo-envio {
+  margin: -6px 0 16px; padding: 10px 14px; border-radius: var(--radio); font-size: 13.5px;
+  border: 1px solid var(--linea); background: var(--blanco); display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+}
+.modo-envio.automatico { background: #e9f6ee; border-color: #bfe3cc; color: #17603a; }
+.modo-envio.automatico::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #1f9d55; box-shadow: 0 0 0 3px #cfe9d9; }
 .muestra-fallida { border-left: 4px solid var(--falta); padding-left: 5px; font-weight: 600; }
 
 /* ---------- Carné impreso con foto ---------- */

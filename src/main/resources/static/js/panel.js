@@ -277,7 +277,7 @@ async function cargarRiesgo(rol) {
   }
 }
 
-const TIPO_AVISO = { TARDANZA: 'Tardanza', INASISTENCIA: 'Inasistencia', ALERTA: 'Alerta' };
+const TIPO_AVISO = { PUNTUAL: 'Ingreso', TARDANZA: 'Tardanza', INASISTENCIA: 'Inasistencia', ALERTA: 'Alerta' };
 const TEXTO_NIVEL = { CRITICA: 'Crítica', PREVENTIVA: 'Preventiva', INFORMATIVA: 'Informativa' };
 
 /* ---------- Accesos directos ---------- */

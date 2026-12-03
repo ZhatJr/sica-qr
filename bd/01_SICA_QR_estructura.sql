@@ -576,7 +576,7 @@ CREATE TABLE notificacion (
 
     CONSTRAINT pk_notificacion PRIMARY KEY (id_notificacion),
     CONSTRAINT ck_notificacion_tipo
-        CHECK (tipo IN ('TARDANZA', 'INASISTENCIA', 'ALERTA')),
+        CHECK (tipo IN ('PUNTUAL', 'TARDANZA', 'INASISTENCIA', 'ALERTA')),
     CONSTRAINT ck_notificacion_origen
         CHECK (
             (tipo = 'ALERTA' AND id_alerta IS NOT NULL AND id_registro IS NULL)

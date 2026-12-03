@@ -323,6 +323,9 @@ Content-Type: application/json
 
 { "usuario": "auxiliar", "clave": "auxiliar123" }
 
+### 6.1b Modo de envío: automático (Cloud API de Meta) o manual
+GET {{api}}/notificaciones/envio
+
 ### 6.2 Avisos por enviar: cada uno trae el enlace wa.me con el mensaje escrito
 # @name pendientes
 GET {{api}}/notificaciones?estado=PENDIENTE

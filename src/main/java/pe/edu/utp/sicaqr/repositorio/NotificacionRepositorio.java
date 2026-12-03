@@ -5,6 +5,7 @@ import org.springframework.stereotype.Repository;
 import pe.edu.utp.sicaqr.modelo.Notificacion;
 import pe.edu.utp.sicaqr.modelo.RegistroAsistencia;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -20,6 +21,9 @@ public interface NotificacionRepositorio extends JpaRepository<Notificacion, Lon
 
     /** Avisos en un estado, del más antiguo al más reciente (cola de envío). */
     List<Notificacion> findByEstadoOrderByCreadaEnAsc(String estado);
+
+    /** Avisos en un estado creados desde una hora (envío automático de los avisos del día). */
+    List<Notificacion> findByEstadoAndCreadaEnGreaterThanEqualOrderByCreadaEnAsc(String estado, LocalDateTime desde);
 
     long countByEstado(String estado);
 

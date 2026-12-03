@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.edu.utp.sicaqr.dto.AlertaDto;
 import pe.edu.utp.sicaqr.dto.DocumentoAdjunto;
 import pe.edu.utp.sicaqr.dto.EnvioPeticion;
+import pe.edu.utp.sicaqr.dto.EstadoEnvioDto;
 import pe.edu.utp.sicaqr.dto.JustificacionDto;
 import pe.edu.utp.sicaqr.dto.JustificacionPeticion;
 import pe.edu.utp.sicaqr.dto.NotificacionDto;
@@ -404,6 +405,11 @@ public class ServicioSeguimientoImpl implements ServicioSeguimiento {
         auditoria.registrar(usuario.idUsuario(), "UPDATE", "notificacion", idNotificacion,
                 Map.of("estado", aviso.getEstado(), "canal", aviso.getCanal()), ip);
         return aDto(aviso);
+    }
+
+    @Override
+    public EstadoEnvioDto estadoEnvio() {
+        return servicioNotificacion.estadoEnvio();
     }
 
     // =====================================================

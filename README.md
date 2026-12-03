@@ -19,7 +19,7 @@ Docente: Mg. Ing. Richard Doann Asencios Vilchez
 | RF-03 | Registro sin conexión, con corrección del reloj del celular | Implementado |
 | RF-04 | Consulta por sección y fechas, historial por alumno y panel con gráficos | Implementado |
 | RF-05, RF-06 | Justificaciones: lista «Por justificar» que arma el sistema; el auxiliar registra con el sustento y la dirección, el administrador o el tutor aprueban o rechazan (si registra la dirección o el administrador, queda aprobada en el acto) | Implementado |
-| RF-06 | Avisos al apoderado por WhatsApp desde el número del colegio (enlace wa.me) | Implementado |
+| RF-09 | Avisos al apoderado por WhatsApp: automáticos con la Cloud API de Meta (ingreso, tardanza, inasistencia y alertas) o, sin ella, desde el celular del colegio con un enlace wa.me | Implementado |
 | RF-07 | Reporte de asistencia en Excel | Implementado |
 | RF-08, RF-09 | Alertas por acumulación en el mes y su seguimiento | Implementado |
 | RF-10 | Registro manual de contingencia por DNI | Implementado |
@@ -50,7 +50,7 @@ que llama a la API REST. El menú se arma según el rol de la sesión (TABLA 25 
 | V04 Registro de ingreso | `registro.html` | Auxiliar | Lectura del QR con la cámara, registro por DNI y cola sin conexión |
 | V05 Consulta de asistencia | `consulta.html` | Todos | Filtros por sección, fechas y estado; Excel; corrección de registros (administrador) |
 | V05 Historial por alumno | `historial.html` | Todos | Calendario del mes y gráfico por mes de un estudiante |
-| V06 Avisos por WhatsApp | `notificaciones.html` | Administrador, Auxiliar | Cola de avisos con el mensaje listo para enviar y registro del resultado |
+| V06 Avisos por WhatsApp | `notificaciones.html` | Administrador, Auxiliar | Modo de envío (automático o manual), cola de avisos que no salieron solos y bitácora de envíos |
 | V07 Justificaciones | `justificaciones.html` | Auxiliar, Dirección y Administrador (registran); Dirección, Administrador y Tutor (revisan) | «Por justificar» con las faltas dentro del plazo, documento de sustento y bandeja de pendientes |
 | V08 Alertas | `alertas.html` | Docente, Dirección | Alertas del mes y su seguimiento |
 | V09 Usuarios | `usuarios.html` | Administrador | Cuentas, contraseña temporal, desbloqueo |
@@ -179,6 +179,7 @@ El servicio no escribe SQL: le pide los datos a la interfaz y Spring genera la c
 | GET | `/api/alertas` | Docente, Dirección | RF-08 |
 | PUT | `/api/alertas/{id}/seguimiento` | Docente, Dirección | RF-09 |
 | GET | `/api/notificaciones` | Administrador, Auxiliar | RF-06 |
+| GET | `/api/notificaciones/envio` | Administrador, Auxiliar | RF-09 |
 | PUT | `/api/notificaciones/{id}/envio` | Administrador, Auxiliar | RF-06 |
 | GET · POST · PUT | `/api/admin/usuarios` · `/estudiantes` · `/asignaciones` · `/configuracion` · `/calendario` · `/periodos` | Administrador | — |
 | GET | `/api/admin/auditoria` | Administrador, Dirección | RF-12 |
@@ -215,6 +216,38 @@ el historial.
 | `docente2` | `docente123` | Tutora de Secundaria 3.° B y docente de 5.° B |
 | `direccion` | `direccion123` | Dirección |
 
+### Avisos automáticos por WhatsApp (opcional)
+
+Sin configurar nada, los avisos se envían a mano desde el celular del colegio. Para que
+salgan solos se usa la **Cloud API de WhatsApp** de Meta, que es gratis con su número de prueba
+(hasta 5 celulares registrados):
+
+1. En <https://developers.facebook.com> crear una app de tipo **Business** y agregarle
+   **WhatsApp**. En *API Setup* aparecen el número de prueba, el **Phone number ID** y un
+   **token de acceso temporal**.
+2. En *API Setup*, en el campo «To», agregar y verificar el celular que recibirá los avisos y
+   enviarle el mensaje de prueba `hello_world`. Desde ese celular, **responder «hola»**: así
+   Meta permite enviarle mensajes de texto durante 24 horas.
+3. Ejecutar una vez `bd/03_SICA_QR_avisos_automaticos.sql` en la base `sica_qr` (permite el
+   aviso del ingreso puntual).
+4. Agregar en `config/application.properties`:
+
+   ```properties
+   sicaqr.whatsapp.token=EL_TOKEN_DE_META
+   sicaqr.whatsapp.numero-id=EL_PHONE_NUMBER_ID
+   # Demostración: todos los avisos van a este celular (los datos de los apoderados no cambian)
+   sicaqr.whatsapp.numero-demo=9XXXXXXXX
+   ```
+
+5. Reiniciar la aplicación. En *Avisos por WhatsApp* aparece «Envío automático activo».
+
+En la demostración solo salen solos los avisos de los ingresos que se registran (QR o DNI);
+las inasistencias del cierre diario y las alertas quedan en la cola, para no llenar el celular
+de prueba. Para usarlo de verdad hace falta un número propio del colegio y una plantilla aprobada
+por Meta (`sicaqr.whatsapp.plantilla=aviso_asistencia`, categoría *Utilidad*, idioma español),
+con este texto: «Aviso de asistencia de la I.E. N.° 14762 Luciano Castillo Colonna: {{1}}
+Mensaje enviado automáticamente por SICA-QR.»
+
 > El registro de ingreso solo funciona en días de clases. Un sábado, domingo o feriado
 > el sistema responde que no es día de clases, porque así lo indica el calendario escolar.
 
@@ -232,6 +265,7 @@ mvn test
 | Parametrizada | `EvaluadorAlertasTest` | Tabla de decisión de los niveles de alerta por tardanzas e inasistencias (incluye días seguidos) |
 | Parametrizada | `PoliticaClaveTest` | La clave temporal cumple la política; se rechazan claves cortas, solo letras o solo números |
 | Unitaria | `AvisoYFotoTest` | Enlace de WhatsApp con el 51 y el mensaje codificado; solo un celular peruano válido arma el enlace; texto «justificada»; formato de la foto y del documento de sustento por sus bytes |
+| Con dobles (Mockito) | `ServicioEnvioAutomaticoTest` | Envío automático: en modo manual no envía; marca el aviso como enviado; en la demostración todo va al celular de prueba; si Meta rechaza queda fallido con el motivo y sin conexión sigue pendiente |
 | Con dobles (Mockito) | `ServicioCierreDiarioTest` | La inasistencia automática solo se crea a quien no tiene registro, respeta la hora de corte de cada nivel, no se duplica y no se genera en feriados ni fines de semana |
 | Integración (MockMvc) | `PermisosPorRolTest` | Sin sesión 401; cada rol solo usa sus rutas (403 en las demás), con Spring Security activo |
 

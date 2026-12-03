@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import pe.edu.utp.sicaqr.dto.AlertaDto;
 import pe.edu.utp.sicaqr.dto.DocumentoAdjunto;
 import pe.edu.utp.sicaqr.dto.EnvioPeticion;
+import pe.edu.utp.sicaqr.dto.EstadoEnvioDto;
 import pe.edu.utp.sicaqr.dto.JustificacionDto;
 import pe.edu.utp.sicaqr.dto.JustificacionPeticion;
 import pe.edu.utp.sicaqr.dto.NotificacionDto;
@@ -105,6 +106,12 @@ public class SeguimientoControlador {
     @GetMapping("/notificaciones")
     public List<NotificacionDto> notificaciones(@RequestParam(required = false) String estado) {
         return servicioSeguimiento.listarNotificaciones(estado);
+    }
+
+    /** GET /api/notificaciones/envio  → modo automático o manual (RF-09) */
+    @GetMapping("/notificaciones/envio")
+    public EstadoEnvioDto estadoEnvio() {
+        return servicioSeguimiento.estadoEnvio();
     }
 
     /** PUT /api/notificaciones/8/envio  { "enviado": true }   (RF-06) */

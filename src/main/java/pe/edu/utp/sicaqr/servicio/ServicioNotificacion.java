@@ -2,6 +2,7 @@ package pe.edu.utp.sicaqr.servicio;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pe.edu.utp.sicaqr.dto.EstadoEnvioDto;
 import pe.edu.utp.sicaqr.modelo.Alerta;
 import pe.edu.utp.sicaqr.modelo.Apoderado;
 import pe.edu.utp.sicaqr.modelo.Estudiante;
@@ -13,12 +14,14 @@ import pe.edu.utp.sicaqr.repositorio.NotificacionRepositorio;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.Optional;
 
 /**
- * Avisos al apoderado por WhatsApp (RF-06).
- * El sistema prepara el mensaje y el auxiliar lo envía desde el celular del colegio
- * con un enlace de WhatsApp; no se usa un servicio de envío automático.
+ * Avisos al apoderado por WhatsApp (RF-09).
+ * El sistema prepara el mensaje. Con la Cloud API de Meta configurada, sale solo
+ * (ServicioEnvioAutomatico); sin ella, el auxiliar lo envía desde el celular del colegio
+ * con un enlace de WhatsApp y marca el resultado.
  */
 @Service
 public class ServicioNotificacion {
@@ -32,14 +35,48 @@ public class ServicioNotificacion {
 
     private final NotificacionRepositorio notificacionRepositorio;
     private final EstudianteApoderadoRepositorio estudianteApoderadoRepositorio;
+    private final ConfiguracionWhatsApp whatsApp;
 
     public ServicioNotificacion(NotificacionRepositorio notificacionRepositorio,
-                                EstudianteApoderadoRepositorio estudianteApoderadoRepositorio) {
+                                EstudianteApoderadoRepositorio estudianteApoderadoRepositorio,
+                                ConfiguracionWhatsApp whatsApp) {
         this.notificacionRepositorio = notificacionRepositorio;
         this.estudianteApoderadoRepositorio = estudianteApoderadoRepositorio;
+        this.whatsApp = whatsApp;
     }
 
-    /** Prepara el aviso de una tardanza o una inasistencia. Los ingresos puntuales no generan aviso. */
+    /**
+     * Aviso de un ingreso recién registrado (QR o DNI). Con el envío automático activo también
+     * se avisa el ingreso puntual del día; en modo manual solo tardanzas e inasistencias,
+     * para no llenar la cola del auxiliar.
+     */
+    @Transactional
+    public void prepararPorIngreso(RegistroAsistencia registro) {
+        if (!ClasificadorAsistencia.PUNTUAL.equals(registro.getEstado())) {
+            prepararPorRegistro(registro);
+            return;
+        }
+        if (!whatsApp.avisaIngresoPuntual() || !LocalDate.now().equals(registro.getFechaAsistencia())) {
+            return;
+        }
+        Estudiante estudiante = registro.getMatricula().getEstudiante();
+        destinatario(estudiante).ifPresent(apoderado -> {
+            String mensaje = INSTITUCION + ": " + estudiante.getNombres() + " ingresó a la institución hoy "
+                    + Formato.fecha(registro.getFechaAsistencia()) + " a las "
+                    + Formato.hora(registro.getCapturadoEn()) + ".";
+            Notificacion aviso = nuevoAviso(apoderado, ClasificadorAsistencia.PUNTUAL, mensaje);
+            aviso.setRegistro(registro);
+            notificacionRepositorio.save(aviso);
+        });
+    }
+
+    /** Cómo salen los avisos: automático o manual, y si es una demostración. */
+    public EstadoEnvioDto estadoEnvio() {
+        return new EstadoEnvioDto(whatsApp.automatico(), whatsApp.modoDemostracion() ? whatsApp.numeroDemo() : null,
+                !whatsApp.plantilla().isEmpty(), whatsApp.avisaIngresoPuntual());
+    }
+
+    /** Prepara el aviso de una tardanza o una inasistencia. */
     @Transactional
     public void prepararPorRegistro(RegistroAsistencia registro) {
         String estado = registro.getEstado();
@@ -92,6 +129,12 @@ public class ServicioNotificacion {
         });
     }
 
+    /** Número con el código de Perú (51) delante, solo dígitos, como lo piden WhatsApp y Meta. */
+    public static String numeroInternacional(String telefono) {
+        String numero = telefono == null ? "" : telefono.replaceAll("\\D", "");
+        return numero.length() == 9 ? "51" + numero : numero;
+    }
+
     /** Celular peruano de 9 dígitos que empieza en 9, con o sin el código 51 delante. */
     public static boolean celularValido(String telefono) {
         String numero = telefono == null ? "" : telefono.replaceAll("\\D", "");
@@ -106,10 +149,7 @@ public class ServicioNotificacion {
      * El número se completa con el código de Perú (51) si tiene 9 dígitos.
      */
     public static String enlaceWhatsApp(String telefono, String mensaje) {
-        String numero = telefono == null ? "" : telefono.replaceAll("\\D", "");
-        if (numero.length() == 9) {
-            numero = "51" + numero;
-        }
+        String numero = numeroInternacional(telefono);
         String texto = URLEncoder.encode(mensaje, StandardCharsets.UTF_8).replace("+", "%20");
         return "https://wa.me/" + numero + "?text=" + texto;
     }
