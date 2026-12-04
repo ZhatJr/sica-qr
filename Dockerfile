@@ -4,7 +4,7 @@
 # Etapa 2: solo Java ejecuta el JAR (imagen más liviana).
 # =====================================================
 
-FROM maven:3.9-eclipse-temurin-21 AS compilacion
+FROM maven:3.10.0-eclipse-temurin-27 AS compilacion
 WORKDIR /app
 COPY pom.xml .
 # Descarga las librerías en una capa aparte: si solo cambia el código, el siguiente
