@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SICA-QR · Año escolar</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div class="app">
+  <aside class="menu" id="menu"></aside>
+
+  <!-- V14 · Cierre del año y paso al año nuevo -->
+  <main class="contenido">
+    <header class="cabecera">
+      <div>
+        <h1>Año escolar</h1>
+        <p id="subtitulo">Años escolares registrados.</p>
+      </div>
+      <span class="pastilla-conexion" id="conexion">Conectado</span>
+    </header>
+    <div class="envoltura-tabla bloque-tabla">
+      <table class="tabla">
+        <thead><tr><th>Año</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Matrículas</th></tr></thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+
+    <div id="sin-planificar" class="bloque bloque-nivel" hidden>
+      <div><h2>Año siguiente</h2>
+        <p class="leyenda">Al planificarlo se copia el horario del año actual y se arma su calendario de lunes a viernes.</p></div>
+      <button class="boton-principal" id="boton-planificar">Planificar año</button>
+    </div>
+
+    <div id="preparacion" hidden>
+      <div class="bloque">
+        <h2><span class="paso">1</span> Matricular a los estudiantes que continúan</h2>
+        <p class="leyenda">Elija una sección del año actual, marque a los estudiantes que pasan y la sección donde estarán el año nuevo.
+          Los que no se matriculen (por ejemplo, los que egresan de 5.° de secundaria) quedarán con su credencial vencida al activar el año.</p>
+        <div class="formulario tres">
+          <div><label>Sección actual<select id="seccion-origen"></select></label></div>
+          <div><label>Sección en el año nuevo<select id="seccion-destino"></select></label></div>
+          <div class="alinear-abajo"><button class="boton-principal" id="boton-promover" disabled>Matricular seleccionados</button></div>
+        </div>
+        <p class="leyenda" id="aviso-egreso" hidden>Esta sección termina la secundaria: sus estudiantes egresan y no se matriculan.
+          Matricule solo a quien repita, eligiendo la misma sección.</p>
+        <div class="envoltura-tabla">
+          <table class="tabla">
+            <thead><tr><th><input type="checkbox" id="marcar-todos" aria-label="Marcar todos"></th><th>Estudiante</th><th>Código</th><th>Año nuevo</th></tr></thead>
+            <tbody id="filas-promocion"><tr><td colspan="4" class="vacio">Elija una sección.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bloque">
+        <h2><span class="paso">2</span> Activar el año nuevo</h2>
+        <p class="leyenda" id="texto-activar"></p>
+        <ul class="lista-consecuencias">
+          <li>El año actual pasa a <strong>cerrado</strong> y sus matrículas a <strong>finalizadas</strong>. La asistencia del año se conserva para consulta.</li>
+          <li>Las credenciales de quienes no tienen matrícula en el año nuevo quedan <strong>vencidas</strong>; las demás siguen sirviendo.</li>
+          <li>Después de activar, asigne los tutores en <a href="tutores.html">Secciones y tutores</a>, revise el horario y registre a los estudiantes nuevos.</li>
+        </ul>
+        <button class="boton-peligro" id="boton-activar">Activar año</button>
+      </div>
+
+      <div class="bloque bloque-nivel">
+        <div><h2>¿Se equivocó?</h2>
+          <p class="leyenda" id="texto-cancelar">Mientras el año no se active, puede quitar a un estudiante con el botón «Quitar»
+            de la lista, o cancelar toda la planificación.</p></div>
+        <button class="boton-secundario" id="boton-cancelar">Cancelar la planificación</button>
+      </div>
+    </div>
+
+    <dialog class="modal" id="modal-planificar">
+      <form id="form-planificar" novalidate>
+        <div class="modal-cabecera"><h2>Planificar año escolar</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo formulario tres">
+          <div><label>Año<input name="anio" type="number" min="2026" max="2100" required></label></div>
+          <div><label>Inicio de clases<input name="fechaInicio" type="date" required></label></div>
+          <div><label>Fin de clases<input name="fechaFin" type="date" required></label></div>
+          <p class="completo leyenda">Los feriados se marcan luego en el calendario del año.</p>
+          <p class="mensaje-error completo"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Planificar</button></div>
+      </form>
+    </dialog>
+  </main>
+</div>
+
+<script src="js/comun.js"></script>
+<script src="js/anio-escolar.js"></script>
+</body>
+</html>

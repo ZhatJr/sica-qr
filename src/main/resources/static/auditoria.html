@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SICA-QR · Auditoría</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div class="app">
+  <aside class="menu" id="menu"></aside>
+
+  <!-- V13 · Bitácora de operaciones -->
+  <main class="contenido">
+    <header class="cabecera">
+      <div>
+        <h1>Auditoría</h1>
+        <p id="subtitulo">Quién hizo qué y cuándo en el sistema.</p>
+      </div>
+      <span class="pastilla-conexion" id="conexion">Conectado</span>
+    </header>
+    <div class="filtros">
+      <label>Desde
+        <input type="date" id="desde">
+      </label>
+      <label>Hasta
+        <input type="date" id="hasta">
+      </label>
+      <label>Operación
+        <select id="filtro-operacion">
+          <option value="">Todas</option>
+          <option value="LOGIN">Inicio de sesión</option>
+          <option value="LOGOUT">Cierre de sesión</option>
+          <option value="INSERT">Registro</option>
+          <option value="UPDATE">Modificación</option>
+          <option value="DELETE">Eliminación</option>
+          <option value="EXPORT">Exportación</option>
+        </select>
+      </label>
+      <label>Buscar
+        <input type="search" id="buscar" placeholder="Usuario, tabla o detalle">
+      </label>
+      <button class="boton-principal" id="boton-buscar">Consultar</button>
+    </div>
+    <div class="envoltura-tabla">
+      <table class="tabla">
+        <thead><tr><th>Fecha y hora</th><th>Usuario</th><th>Operación</th><th>Tabla</th><th>Detalle</th><th>IP</th></tr></thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+    <p class="leyenda">Se muestran hasta 300 operaciones del rango. La bitácora no se puede modificar desde el sistema.</p>
+  </main>
+</div>
+
+<script src="js/comun.js"></script>
+<script src="js/auditoria.js"></script>
+</body>
+</html>

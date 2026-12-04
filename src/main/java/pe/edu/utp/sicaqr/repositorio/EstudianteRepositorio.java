@@ -16,5 +16,11 @@ public interface EstudianteRepositorio extends JpaRepository<Estudiante, Long> {
     /** Busca un estudiante por su DNI (registro de contingencia, RF-10). */
     Optional<Estudiante> findByDni(String dni);
 
+    Optional<Estudiante> findByCodigo(String codigo);
+
     List<Estudiante> findByActivoTrueOrderByApellidosAscNombresAsc();
+
+    long countByCodigoStartingWith(String prefijo);
+
+    boolean existsByDni(String dni);
 }

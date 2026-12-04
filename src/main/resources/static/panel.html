@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SICA-QR · Panel principal</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
@@ -19,7 +23,6 @@
       </div>
       <span class="pastilla-conexion" id="conexion">Conectado</span>
     </header>
-
     <div class="filtros">
       <label>Día
         <input type="date" id="fecha">
@@ -28,26 +31,54 @@
     </div>
 
     <div class="resumen">
-      <div class="dato"><strong class="c-puntual" id="puntuales">–</strong><span>Puntuales</span></div>
-      <div class="dato"><strong class="c-tardanza" id="tardanzas">–</strong><span>Tardanzas</span></div>
-      <div class="dato"><strong class="c-falta" id="faltas">–</strong><span>Inasistencias</span></div>
-      <div class="dato"><strong id="sin-registro">–</strong><span>Aún sin registrar</span></div>
+      <div class="dato puntual"><strong id="puntuales">–</strong><span>Puntuales</span><small id="puntuales-pct"></small></div>
+      <div class="dato tardanza"><strong id="tardanzas">–</strong><span>Tardanzas</span><small id="tardanzas-pct"></small></div>
+      <div class="dato falta"><strong id="faltas">–</strong><span>Inasistencias</span><small id="faltas-pct"></small></div>
+      <div class="dato sin-registro"><strong id="sin-registro">–</strong><span>Aún sin registrar</span><small id="sin-registro-pct"></small></div>
     </div>
 
-    <h4 class="subtitulo">ACCESOS DIRECTOS SEGÚN EL ROL</h4>
+    <div class="graficos">
+      <div class="panel-grafico">
+        <h2>Ingreso del día</h2>
+        <p class="lead" id="lead-dia"></p>
+        <div class="lienzo">
+          <canvas id="grafico-dia" aria-label="Distribución del ingreso del día"></canvas>
+          <div class="anillo-centro"><strong id="porcentaje">–</strong><span>asistencia</span></div>
+        </div>
+        <div class="leyenda-grafico">
+          <span><i style="background:#1f8a4c"></i>Puntual</span>
+          <span><i style="background:#d08a12"></i>Tardanza</span>
+          <span><i style="background:#c0392b"></i>Inasistencia</span>
+          <span><i style="background:#b9c6c1"></i>Sin registrar</span>
+        </div>
+      </div>
+      <div class="panel-grafico">
+        <h2>Asistencia de los últimos 30 días</h2>
+        <p class="lead">Porcentaje de estudiantes que ingresaron (puntuales y tardanzas) en cada día de clases.</p>
+        <div class="lienzo alto"><canvas id="grafico-tendencia" aria-label="Tendencia de asistencia"></canvas></div>
+      </div>
+    </div>
+
+    <div class="graficos" id="fila-secciones">
+      <div class="panel-grafico">
+        <h2 id="titulo-riesgo">Estudiantes en riesgo</h2>
+        <p class="lead" id="lead-riesgo"></p>
+        <ul class="lista-riesgo" id="riesgo"></ul>
+      </div>
+      <div class="panel-grafico">
+        <h2>Asistencia por sección</h2>
+        <p class="lead" id="lead-secciones">Secciones con menor asistencia primero.</p>
+        <div class="lienzo" id="lienzo-secciones"><canvas id="grafico-secciones" aria-label="Asistencia por sección"></canvas></div>
+        <button class="boton-secundario boton-chico" id="boton-todas" hidden>Ver todas las secciones</button>
+      </div>
+    </div>
+
+    <h4 class="subtitulo">ACCESOS DIRECTOS</h4>
     <div class="atajos" id="atajos"></div>
-
-    <div class="panel" id="panel-secciones" hidden>
-      <h2>Asistencia por sección</h2>
-      <ul class="barras" id="barras"></ul>
-      <p class="pie-panel">
-        Porcentaje de estudiantes que ingresaron (puntuales y tardanzas) sobre los registros
-        del día en cada sección. El panel muestra solo los módulos autorizados para el rol de la sesión.
-      </p>
-    </div>
   </main>
 </div>
 
+<script src="js/vendor/chart.umd.min.js"></script>
 <script src="js/comun.js"></script>
 <script src="js/panel.js"></script>
 </body>

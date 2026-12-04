@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SICA-QR · Alertas</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
@@ -20,11 +24,6 @@
       <span class="pastilla-conexion" id="conexion">Conectado</span>
     </header>
 
-    <p class="nota-avance">
-      Módulo en modo consulta. La generación automática y la atención de alertas
-      se habilitarán en la siguiente versión.
-    </p>
-
     <div class="resumen">
       <div class="dato"><strong id="total">–</strong><span>Alertas</span></div>
       <div class="dato"><strong class="c-falta" id="criticas">–</strong><span>Críticas</span></div>
@@ -33,6 +32,9 @@
     </div>
 
     <div class="filtros">
+      <label>Mes
+        <input type="month" id="mes">
+      </label>
       <label>Nivel
         <select id="nivel">
           <option value="">Todos</option>
@@ -54,14 +56,35 @@
     <div class="envoltura-tabla">
       <table class="tabla">
         <thead>
-          <tr><th>Estudiante</th><th>Sección</th><th>Motivo</th><th>Nivel</th><th>Estado</th><th>Generada</th></tr>
+          <tr><th>Estudiante</th><th>Sección</th><th>Motivo</th><th>Nivel</th><th>Estado</th><th>Seguimiento</th><th></th></tr>
         </thead>
         <tbody id="filas"></tbody>
       </table>
     </div>
     <p class="pie-panel">
-      El sistema solo detecta la condición y avisa al tutor. La medida a aplicar la decide la institución.
+      Se cuentan solo las tardanzas e inasistencias sin justificar del mes, con el umbral de Horario y calendario.
+      Informativa: llegó al umbral de tardanzas. Preventiva: dos tardanzas más que el umbral, o el umbral de
+      inasistencias; se avisa al apoderado. Crítica: el doble del umbral de tardanzas, dos inasistencias más que el
+      umbral, o tantos días seguidos sin venir como el umbral. El sistema solo detecta la condición; la medida la
+      decide la institución.
     </p>
+
+    <dialog class="modal" id="modal-seguimiento">
+      <form id="form-seguimiento" novalidate>
+        <div class="modal-cabecera"><h2>Seguimiento de la alerta</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo formulario">
+          <p class="completo" id="seguimiento-alumno"></p>
+          <div class="completo"><label>Estado<select name="estado">
+            <option value="EN_ATENCION">En atención: se está tratando con el apoderado</option>
+            <option value="ATENDIDA">Atendida: se cerró el caso</option>
+          </select></label></div>
+          <div class="completo"><label>Acción realizada<textarea name="observacion" maxlength="300" required
+            placeholder="Por ejemplo: se citó al apoderado, se acordó que el estudiante llegará acompañado."></textarea></label></div>
+          <p class="mensaje-error completo"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Guardar</button></div>
+      </form>
+    </dialog>
   </main>
 </div>
 

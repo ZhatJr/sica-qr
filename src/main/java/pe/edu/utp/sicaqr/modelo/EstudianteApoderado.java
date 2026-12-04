@@ -1,6 +1,7 @@
 package pe.edu.utp.sicaqr.modelo;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 
 /**
  * Entidad de la tabla {@code estudiante_apoderado}.
@@ -35,6 +36,12 @@ public class EstudianteApoderado {
     @Column(name = "activo")
     private Boolean activo = true;
 
+    @Column(name = "consentimiento_en")
+    private LocalDateTime consentimientoEn;
+
+    @Column(name = "consentimiento_version")
+    private String consentimientoVersion;
+
     public Long getIdEstudianteApoderado() { return idEstudianteApoderado; }
     public void setIdEstudianteApoderado(Long idEstudianteApoderado) { this.idEstudianteApoderado = idEstudianteApoderado; }
 
@@ -55,4 +62,10 @@ public class EstudianteApoderado {
 
     public Boolean getActivo() { return activo; }
     public void setActivo(Boolean activo) { this.activo = activo; }
+
+    public LocalDateTime getConsentimientoEn() { return consentimientoEn; }
+    public void setConsentimientoEn(LocalDateTime consentimientoEn) { this.consentimientoEn = consentimientoEn; }
+
+    public String getConsentimientoVersion() { return consentimientoVersion; }
+    public void setConsentimientoVersion(String consentimientoVersion) { this.consentimientoVersion = consentimientoVersion; }
 }

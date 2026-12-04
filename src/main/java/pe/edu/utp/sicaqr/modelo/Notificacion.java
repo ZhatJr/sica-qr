@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 
 /**
  * Entidad de la tabla {@code notificacion}.
- * Notificación enviada al apoderado por una tardanza o inasistencia (RF-09).
+ * Aviso al apoderado por una tardanza, una inasistencia o una alerta (RF-06).
+ * Se origina en un registro de asistencia o en una alerta, nunca en ambos.
  */
 @Entity
 @Table(name = "notificacion")
@@ -21,8 +22,21 @@ public class Notificacion {
     private RegistroAsistencia registro;
 
     @ManyToOne
+    @JoinColumn(name = "id_alerta")
+    private Alerta alerta;
+
+    @ManyToOne
     @JoinColumn(name = "id_apoderado")
     private Apoderado apoderado;
+
+    /** Usuario que envió el mensaje desde el celular del colegio. */
+    @ManyToOne
+    @JoinColumn(name = "id_usuario_envio")
+    private Usuario usuarioEnvio;
+
+    /** TARDANZA, INASISTENCIA o ALERTA. */
+    @Column(name = "tipo")
+    private String tipo;
 
     @Column(name = "canal")
     private String canal;
@@ -54,8 +68,17 @@ public class Notificacion {
     public RegistroAsistencia getRegistro() { return registro; }
     public void setRegistro(RegistroAsistencia registro) { this.registro = registro; }
 
+    public Alerta getAlerta() { return alerta; }
+    public void setAlerta(Alerta alerta) { this.alerta = alerta; }
+
     public Apoderado getApoderado() { return apoderado; }
     public void setApoderado(Apoderado apoderado) { this.apoderado = apoderado; }
+
+    public Usuario getUsuarioEnvio() { return usuarioEnvio; }
+    public void setUsuarioEnvio(Usuario usuarioEnvio) { this.usuarioEnvio = usuarioEnvio; }
+
+    public String getTipo() { return tipo; }
+    public void setTipo(String tipo) { this.tipo = tipo; }
 
     public String getCanal() { return canal; }
     public void setCanal(String canal) { this.canal = canal; }

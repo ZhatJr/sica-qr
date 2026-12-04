@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SICA-QR · Consulta de asistencia</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
@@ -19,6 +23,7 @@
       </div>
       <div class="exportar">
         <button class="boton-secundario" id="boton-excel" hidden>Descargar Excel</button>
+        <button class="boton-secundario" id="boton-pdf" hidden>Descargar PDF</button>
       </div>
     </header>
 
@@ -58,11 +63,32 @@
     <div class="envoltura-tabla">
       <table class="tabla">
         <thead>
-          <tr><th>Fecha</th><th>Estudiante</th><th>Sección</th><th>Hora</th><th>Estado</th><th>Método</th><th>Origen</th></tr>
+          <tr><th>Fecha</th><th>Estudiante</th><th>Sección</th><th>Hora</th><th>Estado</th><th>Método</th><th>Origen</th><th id="col-acciones" hidden></th></tr>
         </thead>
         <tbody id="filas"></tbody>
       </table>
     </div>
+    <p class="leyenda">Toque el nombre de un estudiante para ver su historial del año.</p>
+
+    <dialog class="modal" id="modal-correccion">
+      <form id="form-correccion" novalidate>
+        <div class="modal-cabecera"><h2>Corregir registro</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo formulario">
+          <p class="completo" id="correccion-registro"></p>
+          <div class="completo"><label>Estado correcto<select name="estado">
+            <option value="PUNTUAL">Puntual</option>
+            <option value="TARDANZA">Tardanza</option>
+            <option value="INASISTENCIA">Inasistencia</option>
+          </select></label></div>
+          <div class="completo"><label>Motivo de la corrección<input name="motivo" maxlength="200" required
+            placeholder="Por ejemplo: se escaneó la credencial de otro estudiante"></label></div>
+          <p class="completo leyenda">La corrección queda en la auditoría. Si el nuevo estado es tardanza o inasistencia,
+            se prepara el aviso al apoderado; el aviso pendiente del estado anterior se anula.</p>
+          <p class="mensaje-error completo"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Guardar corrección</button></div>
+      </form>
+    </dialog>
   </main>
 </div>
 

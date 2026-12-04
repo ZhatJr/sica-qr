@@ -39,6 +39,25 @@ public final class Formato {
         return fechaHora == null ? "" : fechaHora.format(HORA);
     }
 
+    /**
+     * Estado para mostrar: «Tardanza justificada», «Inasistencia (ingresó 09:20)», etc.
+     */
+    public static String estado(String estado, boolean justificado, String ingresoTardio) {
+        String texto = switch (estado) {
+            case "PUNTUAL" -> "Puntual";
+            case "TARDANZA" -> "Tardanza";
+            case "INASISTENCIA" -> "Inasistencia";
+            default -> estado;
+        };
+        if (justificado) {
+            texto += " justificada";
+        }
+        if (ingresoTardio != null) {
+            texto += " (ingresó " + ingresoTardio + ")";
+        }
+        return texto;
+    }
+
     public static String fecha(java.time.LocalDate fecha) {
         return fecha == null ? "" : fecha.format(FECHA);
     }

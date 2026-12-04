@@ -1,17 +1,69 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-    SICA-QR | Configuracion de Logback
-      CONSOLA           : log tecnico de la aplicacion
-      AUDITORIA_ARCHIVO : bitacora de auditoria (logs/auditoria.log),
-                          rotacion diaria y conservacion de 90 dias
+    SICA-QR | Configuracion de Logback (monitoreo: implementacion de logs)
+
+      CONSOLA           : log de la aplicacion en la consola (en la nube: pestana Logs de Render)
+      APP_ARCHIVO       : logs/sicaqr.log, texto legible, un archivo por dia
+      APP_JSON          : logs/sicaqr.json, una linea JSON por evento con el formato ECS
+                          (Elastic Common Schema), listo para Logstash/Elasticsearch/Kibana (ELK)
+      ERRORES_ARCHIVO   : logs/errores.log, solo advertencias (WARN) y errores (ERROR)
+      AUDITORIA_ARCHIVO : bitacora de auditoria (logs/auditoria.log), conservacion de 90 dias
+
+    Niveles: ERROR (fallo que requiere atencion), WARN (algo fuera de lo normal: peticion lenta,
+    memoria alta, aviso no enviado), INFO (eventos del negocio y del sistema), DEBUG (desarrollo).
+    El nivel se puede cambiar sin reiniciar desde /actuator/loggers (administrador).
 -->
 <configuration>
 
     <property name="CARPETA_LOGS" value="logs"/>
+    <property name="PATRON" value="%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"/>
 
     <appender name="CONSOLA" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
             <pattern>%d{HH:mm:ss} %-5level %logger{25} - %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="APP_ARCHIVO" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${CARPETA_LOGS}/sicaqr.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${CARPETA_LOGS}/sicaqr.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>500MB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${PATRON}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="APP_JSON" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${CARPETA_LOGS}/sicaqr.json</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${CARPETA_LOGS}/sicaqr.%d{yyyy-MM-dd}.%i.json</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>14</maxHistory>
+            <totalSizeCap>300MB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="org.springframework.boot.logging.logback.StructuredLogEncoder">
+            <format>ecs</format>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <appender name="ERRORES_ARCHIVO" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${CARPETA_LOGS}/errores.log</file>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>WARN</level>
+        </filter>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>${CARPETA_LOGS}/errores.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>90</maxHistory>
+        </rollingPolicy>
+        <encoder>
+            <pattern>${PATRON}</pattern>
             <charset>UTF-8</charset>
         </encoder>
     </appender>
@@ -28,14 +80,21 @@
         </encoder>
     </appender>
 
-    <!-- Logger de ServicioAuditoria -->
+    <!-- Logger de ServicioAuditoria: va a su propia bitacora, a la consola y al JSON -->
     <logger name="AUDITORIA" level="INFO" additivity="false">
         <appender-ref ref="AUDITORIA_ARCHIVO"/>
         <appender-ref ref="CONSOLA"/>
+        <appender-ref ref="APP_JSON"/>
     </logger>
+
+    <!-- Codigo propio del sistema -->
+    <logger name="pe.edu.utp.sicaqr" level="INFO"/>
 
     <root level="INFO">
         <appender-ref ref="CONSOLA"/>
+        <appender-ref ref="APP_ARCHIVO"/>
+        <appender-ref ref="APP_JSON"/>
+        <appender-ref ref="ERRORES_ARCHIVO"/>
     </root>
 
 </configuration>

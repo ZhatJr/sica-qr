@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SICA-QR · Secciones y tutores</title>
+  <meta name="theme-color" content="#0a6c62">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+<div class="app">
+  <aside class="menu" id="menu"></aside>
+
+  <!-- V11 · Asignación de secciones a los docentes -->
+  <main class="contenido">
+    <header class="cabecera">
+      <div>
+        <h1>Secciones y tutores</h1>
+        <p id="subtitulo">Año escolar activo.</p>
+      </div>
+      <span class="pastilla-conexion" id="conexion">Conectado</span>
+    </header>
+    <div class="barra-herramientas">
+      <input type="search" id="buscar" placeholder="Buscar sección o docente">
+      <select id="filtro-nivel">
+        <option value="">Todos los niveles</option>
+        <option>Inicial</option><option>Primaria</option><option>Secundaria</option>
+      </select>
+      <span class="espacio"></span>
+      <button class="boton-principal" id="boton-asignar">Asignar sección</button>
+    </div>
+
+    <div class="envoltura-tabla">
+      <table class="tabla">
+        <thead><tr><th>Sección</th><th>Tutor(a)</th><th>Otros docentes</th></tr></thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+    <p class="leyenda">El tutor recibe las alertas de su sección. Cada docente solo ve la asistencia de las secciones que tiene asignadas.</p>
+
+    <dialog class="modal" id="modal-asignar">
+      <form id="form-asignar" novalidate>
+        <div class="modal-cabecera"><h2>Asignar sección</h2><button type="button" class="modal-cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+        <div class="modal-cuerpo formulario">
+          <div class="completo"><label>Docente<select name="idUsuario" id="docente-form" required></select></label></div>
+          <div><label>Sección<select name="idSeccion" id="seccion-form" required></select></label></div>
+          <div><label>Función<select name="tipo">
+            <option value="TUTOR">Tutor(a) de la sección</option>
+            <option value="DOCENTE">Docente de un curso</option>
+          </select></label></div>
+          <p class="completo leyenda">Si la sección ya tiene tutor, primero quítelo. Las cuentas de docente se crean en Usuarios.</p>
+          <p class="mensaje-error completo"></p>
+        </div>
+        <div class="modal-pie"><button type="button" class="boton-secundario" data-cerrar>Cancelar</button><button class="boton-principal" type="submit">Asignar</button></div>
+      </form>
+    </dialog>
+  </main>
+</div>
+
+<script src="js/comun.js"></script>
+<script src="js/tutores.js"></script>
+</body>
+</html>

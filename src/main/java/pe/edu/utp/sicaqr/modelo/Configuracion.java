@@ -26,6 +26,10 @@ public class Configuracion {
     @JoinColumn(name = "id_usuario_creador")
     private Usuario usuarioCreador;
 
+    /** Nivel educativo al que se aplica; null = todos los niveles. */
+    @Column(name = "nivel_educativo")
+    private String nivelEducativo;
+
     @Column(name = "hora_entrada")
     private LocalTime horaEntrada;
 
@@ -43,6 +47,9 @@ public class Configuracion {
 
     @Column(name = "umbral_inasistencias")
     private Integer umbralInasistencias;
+
+    @Column(name = "desfase_reloj_minutos")
+    private Integer desfaseRelojMinutos = 10;
 
     @Column(name = "vigente_desde")
     private LocalDate vigenteDesde;
@@ -82,6 +89,12 @@ public class Configuracion {
 
     public Integer getUmbralInasistencias() { return umbralInasistencias; }
     public void setUmbralInasistencias(Integer umbralInasistencias) { this.umbralInasistencias = umbralInasistencias; }
+
+    public String getNivelEducativo() { return nivelEducativo; }
+    public void setNivelEducativo(String nivelEducativo) { this.nivelEducativo = nivelEducativo; }
+
+    public Integer getDesfaseRelojMinutos() { return desfaseRelojMinutos; }
+    public void setDesfaseRelojMinutos(Integer desfaseRelojMinutos) { this.desfaseRelojMinutos = desfaseRelojMinutos; }
 
     public LocalDate getVigenteDesde() { return vigenteDesde; }
     public void setVigenteDesde(LocalDate vigenteDesde) { this.vigenteDesde = vigenteDesde; }

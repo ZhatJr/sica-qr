@@ -15,7 +15,7 @@
 
     <groupId>pe.edu.utp</groupId>
     <artifactId>sica-qr</artifactId>
-    <version>0.3.0</version>
+    <version>1.0.0</version>
     <name>SICA-QR</name>
     <description>Sistema de Control de Asistencia Escolar mediante Codigo QR - I.E. N.o 14762</description>
 
@@ -41,6 +41,18 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+
+        <!-- ============ Monitoreo (90 %) ============ -->
+        <!-- Spring Boot Actuator: estado de salud (/actuator/health) y métricas -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- Micrometer: publica las métricas en formato Prometheus (/actuator/prometheus) -->
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-registry-prometheus</artifactId>
         </dependency>
 
         <!-- ============ Base de datos ============ -->
@@ -82,6 +94,13 @@
             <artifactId>logback-classic</artifactId>
         </dependency>
 
+        <!-- ============ OpenPDF: reporte de asistencia en PDF (RF-07) ============ -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>2.0.5</version>
+        </dependency>
+
         <!-- ============ ZXing: generacion de codigos QR ============ -->
         <dependency>
             <groupId>com.google.zxing</groupId>
@@ -98,6 +117,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <!-- Pruebas de los permisos por rol con MockMvc -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-test</artifactId>
             <scope>test</scope>
         </dependency>
 

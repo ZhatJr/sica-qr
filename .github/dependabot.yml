@@ -1,0 +1,19 @@
+# Mantenimiento preventivo: Dependabot revisa cada mes si hay versiones nuevas
+# (incluidas correcciones de seguridad) y abre un pull request por cada una.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -41,6 +41,9 @@ public class Usuario {
     @Column(name = "intentos_fallidos")
     private Integer intentosFallidos = 0;
 
+    @Column(name = "debe_cambiar_clave")
+    private Boolean debeCambiarClave = false;
+
     @Column(name = "ultimo_acceso")
     private LocalDateTime ultimoAcceso;
 
@@ -73,6 +76,9 @@ public class Usuario {
 
     public Integer getIntentosFallidos() { return intentosFallidos; }
     public void setIntentosFallidos(Integer intentosFallidos) { this.intentosFallidos = intentosFallidos; }
+
+    public Boolean getDebeCambiarClave() { return debeCambiarClave; }
+    public void setDebeCambiarClave(Boolean debeCambiarClave) { this.debeCambiarClave = debeCambiarClave; }
 
     public LocalDateTime getUltimoAcceso() { return ultimoAcceso; }
     public void setUltimoAcceso(LocalDateTime ultimoAcceso) { this.ultimoAcceso = ultimoAcceso; }
