@@ -68,7 +68,9 @@ Los logs se rotan solos (ver `MONITOREO.md`, sección 7).
 | `respaldo.sh` / `restaurar.sh` | Lo mismo en Linux o macOS |
 | `verificar-salud.ps1` | Comprueba `/actuator/health` y registra la disponibilidad (`-Programar`: cada 5 minutos) |
 
-Si PowerShell no deja ejecutar scripts: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+Si PowerShell no deja ejecutar scripts: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. Si además dice
+que el archivo «no está firmado digitalmente» (pasa con archivos descargados de internet o de un zip), quitarles
+la marca de descarga una sola vez: `Get-ChildItem .\scripts\*.ps1 | Unblock-File`.
 
 **Base de datos en la nube (Render).** El plan gratuito no tiene copias de seguridad y la base
 vence a los 30 días. Respaldarla desde la PC con la URL externa (*Connect → External*):

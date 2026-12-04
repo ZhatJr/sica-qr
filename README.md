@@ -250,6 +250,10 @@ Para publicarlo en la nube (Render, con `Dockerfile`), seguir [DESPLIEGUE.md](DE
 | `docente2` | `docente123` | Tutora de Secundaria 3.° B y docente de 5.° B |
 | `direccion` | `direccion123` | Dirección |
 
+> Estas claves son solo de la **base local de prueba** (datos ficticios de `bd/02`). En la nube se
+> reemplazan al cargar la base ([DESPLIEGUE.md](DESPLIEGUE.md), paso 2), así que no sirven en el
+> sistema publicado. Hallazgo H-05 en [SEGURIDAD.md](SEGURIDAD.md).
+
 ### Avisos automáticos por WhatsApp (opcional)
 
 Sin configurar nada, los avisos se envían a mano desde el celular del colegio. Para que

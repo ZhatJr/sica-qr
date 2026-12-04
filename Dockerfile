@@ -7,6 +7,9 @@
 FROM maven:3.9-eclipse-temurin-21 AS compilacion
 WORKDIR /app
 COPY pom.xml .
+# Descarga las librerías en una capa aparte: si solo cambia el código, el siguiente
+# despliegue reutiliza esta capa y no las vuelve a descargar
+RUN mvn -B -q dependency:go-offline
 COPY src ./src
 # Las pruebas se ejecutan antes en VS Code (Testing) o con .\mvnw.cmd test
 RUN mvn -B -DskipTests package
@@ -21,4 +24,6 @@ RUN mkdir -p fotos justificaciones logs && chown -R sicaqr /app
 # La aplicación no corre como administrador del sistema
 USER sicaqr
 EXPOSE 8080
-ENTRYPOINT ["java", "-Duser.timezone=America/Lima", "-XX:MaxRAMPercentage=75", "-jar", "app.jar"]
+# Ajustes para instancias pequeñas (Render gratis: 0,1 CPU y 512 MB): memoria de Java acotada,
+# recolector de basura simple y compilación rápida para que arranque en pocos minutos
+ENTRYPOINT ["java", "-Duser.timezone=America/Lima", "-XX:MaxRAMPercentage=55", "-Xss512k", "-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1", "-jar", "app.jar"]
