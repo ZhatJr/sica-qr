@@ -37,6 +37,11 @@ function Buscar-Herramienta([string]$nombre) {
 }
 
 if (-not (Test-Path $Archivo)) { throw "No existe el archivo $Archivo" }
+if ($Archivo -like "*.zip") {
+    Write-Host "Ese .zip tiene las fotos y los documentos, no la base de datos." -ForegroundColor Yellow
+    Write-Host "Para la base use el archivo sica_qr_AAAAMMDD_HHMM.backup. El .zip se descomprime en la carpeta del proyecto." -ForegroundColor Yellow
+    exit 1
+}
 $pgRestore = Buscar-Herramienta "pg_restore"
 $destino = if ($Conexion) { "la base de la conexion indicada" } else { "la base '$Base' en ${Servidor}:$Puerto" }
 

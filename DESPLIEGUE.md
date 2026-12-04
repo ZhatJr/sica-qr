@@ -65,6 +65,11 @@ La base gratuita vence a los 30 días (con 14 días de gracia): conviene crearla
 6. **Create Web Service**. La primera construcción tarda varios minutos. En **Logs** debe aparecer
    `Started SicaQrApplication`.
 
+   Si el arranque se queda detenido (pasan varios minutos sin líneas nuevas después de
+   `Exposing ... endpoints beneath base path '/actuator'`), la instancia gratuita se quedó corta de
+   memoria o de CPU: agregar la variable `JAVA_TOOL_OPTIONS` con el valor
+   `-Xmx256m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1` y elegir **Save and deploy**.
+
 Cada `git push` a la rama vuelve a desplegar el sistema solo (*Auto-Deploy*).
 
 ## 4. Verificar (evidencias para el 80 %)
