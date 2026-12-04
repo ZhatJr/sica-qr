@@ -14,7 +14,7 @@ COPY src ./src
 # Las pruebas se ejecutan antes en VS Code (Testing) o con .\mvnw.cmd test
 RUN mvn -B -DskipTests package
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:24-jre
 WORKDIR /app
 # Hora de Perú: la clasificación de puntual / tardanza depende de la hora del servidor
 ENV TZ=America/Lima
